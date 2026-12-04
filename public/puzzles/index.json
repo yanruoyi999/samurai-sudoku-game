@@ -12,6 +12,17 @@
       ]
     },
     {
+      "id": "2026-12-03",
+      "difficulty": "medium",
+      "estimatedTime": 35,
+      "checksum": "47d44d69",
+      "tags": [
+        "daily",
+        "medium",
+        "generated"
+      ]
+    },
+    {
       "id": "2026-12-02",
       "difficulty": "easy",
       "estimatedTime": 20,
@@ -3708,6 +3719,6 @@
       ]
     }
   ],
-  "total": 337,
+  "total": 338,
   "lastUpdated": "2026-12-04T00:00:00.000Z"
 }
