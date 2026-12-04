@@ -59,6 +59,14 @@ describe("PWA puzzle data caching", () => {
     expect(legacyDownloadIndex).toBeLessThan(catchAllIndex);
   });
 
+  it("routes geographic defaults to the network before any API cache", () => {
+    const rule = "urlPattern: /\\/api\\/pvuv-default(?:\\?.*)?$/i";
+    const ruleIndex = source.indexOf(rule);
+    expect(ruleIndex).toBeGreaterThanOrEqual(0);
+    expect(source.slice(ruleIndex + rule.length)).toMatch(/^,\s*handler: 'NetworkOnly'/);
+    expect(ruleIndex).toBeLessThan(source.indexOf("cacheName: 'apis'"));
+  });
+
   it("keeps public PDFs out of the service worker and uses versioned immutable URLs", () => {
     expect(source).toContain(
       "publicExcludes: ['!puzzles/**/*.json', '!downloads/**/*.pdf']",

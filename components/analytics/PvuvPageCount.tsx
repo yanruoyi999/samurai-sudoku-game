@@ -5,10 +5,12 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { applyAnalyticsOptOutFromUrl } from '@/lib/analytics/opt-out';
 import {
   canCountHere,
-  hasPageCountPermission,
-  onPageCountGrant,
+  fetchPageCountDefault,
+  getPageCountPreference,
+  onPageCountPreferenceChange,
   reportPageCount,
-  setPageCountPermission,
+  setPageCountPreference,
+  type PageCountPreferenceValue,
 } from '@/lib/analytics/pvuv';
 
 function PageCountListener() {
@@ -17,6 +19,8 @@ function PageCountListener() {
   const current = useRef({ key: '', sent: false });
   useEffect(() => {
     if (!pathname) return;
+    let active = true;
+    let policy: { page: typeof current.current; enabled: boolean } | undefined;
     const countVisiblePage = () => {
       const { pathname: path, search, hash } = window.location;
       const key = path + (search || hash ? '?' : '');
@@ -26,16 +30,20 @@ function PageCountListener() {
         (params?.has('analytics') || params?.has('samurai_analytics'))
       )
         applyAnalyticsOptOutFromUrl();
-      if (
-        !current.current.sent &&
-        !search &&
-        !hash &&
-        document.visibilityState === 'visible'
-      ) {
-        current.current.sent = reportPageCount(pathname);
-      }
+      const page = current.current;
+      if (page.sent || document.visibilityState !== 'visible') return;
+      page.sent = reportPageCount(pathname, policy?.page === page && policy.enabled);
+      if (page.sent || policy?.page === page) return;
+      const request = fetchPageCountDefault(pathname);
+      if (!request) return;
+      const pending = { page, enabled: false };
+      policy = pending;
+      void request.then((enabled) => {
+        pending.enabled = enabled;
+        if (active && policy === pending) countVisiblePage();
+      });
     };
-    const stopWatchingGrants = onPageCountGrant(countVisiblePage);
+    const stopWatchingPreferences = onPageCountPreferenceChange(countVisiblePage);
     countVisiblePage();
     const navigation = (window as Window & { navigation?: EventTarget })
       .navigation;
@@ -44,7 +52,8 @@ function PageCountListener() {
     window.addEventListener('popstate', countVisiblePage);
     document.addEventListener('visibilitychange', countVisiblePage);
     return () => {
-      stopWatchingGrants();
+      active = false;
+      stopWatchingPreferences();
       navigation?.removeEventListener('currententrychange', countVisiblePage);
       window.removeEventListener('hashchange', countVisiblePage);
       window.removeEventListener('popstate', countVisiblePage);
@@ -63,13 +72,14 @@ export function PvuvPageCount() {
 }
 
 export function PageCountPreference({ isZh }: { isZh: boolean }) {
-  const [allowed, setAllowed] = useState(false);
+  const [choice, setChoice] = useState<PageCountPreferenceValue | null>(null);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
     const update = () => {
-      setAllowed(hasPageCountPermission());
-      setAvailable(canCountHere());
+      const stored = getPageCountPreference();
+      setChoice(stored);
+      setAvailable(stored !== null && canCountHere());
     };
     update();
     window.addEventListener('storage', update);
@@ -78,21 +88,26 @@ export function PageCountPreference({ isZh }: { isZh: boolean }) {
   return (
     <div className="mt-3 space-y-2">
       <label className="inline-flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={allowed}
-          disabled={!available && !allowed}
+        {isZh ? 'PVUV 页面访问统计' : 'PVUV page counts'}
+        <select
+          className="rounded border border-input bg-background px-2 py-1"
+          value={choice ?? 'default'}
+          disabled={choice === null}
           onChange={(e) => {
+            const value = e.target.value as PageCountPreferenceValue;
             try {
-              setPageCountPermission(e.target.checked);
-              setAllowed(hasPageCountPermission());
+              setPageCountPreference(value);
+              setChoice(value);
               setError(false);
             } catch {
               setError(true);
             }
           }}
-        />
-        {isZh ? '允许 PVUV 页面访问统计' : 'Allow PVUV page counts'}
+        >
+          <option value="default">{isZh ? '按地区设置' : 'Use regional default'}</option>
+          <option value="yes">{isZh ? '允许统计' : 'Allow counting'}</option>
+          <option value="no">{isZh ? '关闭统计' : 'Turn counting off'}</option>
+        </select>
       </label>
       {available === false && (
         <p>

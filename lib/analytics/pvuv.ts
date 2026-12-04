@@ -8,6 +8,9 @@ const endpoint = 'https://in.pvuv.ai/in';
 const preference = 'pvuv-permission-v1';
 const visitorKey = 'pvuv-visitor-v1';
 const sessionKey = 'pvuv-session-v1';
+
+export type PageCountPreferenceValue = 'default' | 'yes' | 'no';
+
 const publicPages = new Set([
   '/',
   '/16x16-sudoku',
@@ -48,21 +51,19 @@ const publicPages = new Set([
   '/train-tracks-puzzle',
 ]);
 
-export function hasPageCountPermission(): boolean {
+export function getPageCountPreference(): PageCountPreferenceValue | null {
   try {
-    return localStorage.getItem(preference) === 'yes';
+    const stored = localStorage.getItem(preference);
+    if (stored === null) return 'default';
+    return stored === 'yes' || stored === 'no' ? stored : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function onPageCountGrant(countVisiblePage: () => void) {
+export function onPageCountPreferenceChange(countVisiblePage: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (
-      event.key === preference &&
-      event.newValue === 'yes' &&
-      event.storageArea === window.localStorage
-    ) {
+    if (event.key === preference && event.storageArea === window.localStorage) {
       countVisiblePage();
     }
   };
@@ -70,11 +71,13 @@ export function onPageCountGrant(countVisiblePage: () => void) {
   return () => window.removeEventListener('storage', onStorage);
 }
 
-export function setPageCountPermission(allowed: boolean) {
-  if (allowed) {
-    localStorage.setItem(preference, 'yes');
-  } else {
+export function setPageCountPreference(value: PageCountPreferenceValue) {
+  if (value === 'default') {
     localStorage.removeItem(preference);
+  } else {
+    localStorage.setItem(preference, value);
+  }
+  if (value !== 'yes') {
     localStorage.removeItem(visitorKey);
     localStorage.removeItem(sessionKey);
   }
@@ -113,9 +116,23 @@ export function canCountHere() {
   );
 }
 
-function publicPath(pathname: string) {
+function canCountPage(routerPath: string) {
+  const { pathname, search, hash } = window.location;
+  if (routerPath !== pathname || search || hash) return false;
   const match = /^\/(?:en|zh)(\/.*)?$/.exec(pathname);
-  return Boolean(match && publicPages.has(match[1] || '/'));
+  return Boolean(match && publicPages.has(match[1] || '/') && canCountHere());
+}
+
+export function fetchPageCountDefault(routerPath: string) {
+  if (!canCountPage(routerPath) || getPageCountPreference() !== 'default') return;
+  return fetch('/api/pvuv-default', {
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    redirect: 'error',
+  })
+    .then(async (response) => response.ok && (await response.json()) === true)
+    .catch(() => false);
 }
 
 // Only locally minted UUIDs may enter an event, even when existing storage is malformed.
@@ -133,17 +150,11 @@ function readOrCreateId(key: string, lifetime: number, refresh: boolean) {
   return id;
 }
 
-export function reportPageCount(routerPath: string) {
-  const { pathname, origin, search, hash } = window.location;
-  if (
-    routerPath !== pathname ||
-    search ||
-    hash ||
-    !canCountHere() ||
-    !hasPageCountPermission() ||
-    !publicPath(pathname)
-  )
-    return false;
+export function reportPageCount(routerPath: string, defaultEnabled = false) {
+  if (!canCountPage(routerPath)) return false;
+  const choice = getPageCountPreference();
+  if (choice !== 'yes' && !(choice === 'default' && defaultEnabled)) return false;
+  const { pathname, origin } = window.location;
   try {
     const vid = readOrCreateId(visitorKey, 30 * 24 * 60 * 60 * 1000, false);
     const sid = readOrCreateId(sessionKey, 30 * 60 * 1000, true);

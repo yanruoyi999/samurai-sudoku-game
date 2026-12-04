@@ -127,6 +127,10 @@ const withPWA = require('@ducanh2912/next-pwa').default({
         handler: 'NetworkOnly'
       },
       {
+        urlPattern: /\/api\/pvuv-default(?:\?.*)?$/i,
+        handler: 'NetworkOnly'
+      },
+      {
         urlPattern: /\/api\/.*/i,
         handler: 'NetworkFirst',
         options: {
