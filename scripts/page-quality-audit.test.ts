@@ -188,6 +188,25 @@ describe('page quality scoring', () => {
     expect(scoreHtmlPage(samurai, controls).category).toBe('samurai-guide');
   });
 
+  it('requires editable Nonogram row and column clues and a submit control', () => {
+    const url = new URL('https://www.samuraisudoku.net/en/nonogram-solver');
+    const inputs = Array.from({ length: 5 }, (_, index) => `<input data-nonogram-clue="${index}" />`).join('');
+    const controls = `<fieldset data-nonogram-axis="row">${inputs}</fieldset>
+      <fieldset data-nonogram-axis="column">${inputs}</fieldset>
+      <button type="submit" data-nonogram-action="solve">Check clues</button>`;
+    const full = scoreHtmlPage(url, controls);
+    expect(full.category).toBe('nonogram-solver');
+    expect(full.breakdown.playability).toBe(15);
+    for (const invalid of [
+      controls.replace('data-nonogram-axis="column"', 'data-nonogram-axis="row"'),
+      controls.replace('data-nonogram-clue="4"', 'data-nonogram-clue="3"'),
+      controls.replace('data-nonogram-clue="0"', 'data-nonogram-clue="0" readonly'),
+      controls.replace('data-nonogram-action="solve"', 'data-nonogram-action="reset"'),
+    ]) {
+      expect(scoreHtmlPage(url, invalid).issues).toContain('incomplete Nonogram solver controls');
+    }
+  });
+
   it('fails a Sudoku solver page without controls despite a passing total', async () => {
     const origin = 'https://www.samuraisudoku.net';
     const fetchMock = vi.spyOn(globalThis, 'fetch')

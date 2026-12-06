@@ -20,6 +20,8 @@ const copy = {
     meaning: 'Reading a conflict',
     explanation: 'When a row and column force opposite states at the same cell, the checker shows both clues. Recheck the original puzzle to decide which clue to correct. If the search reaches its limit, the checker leaves the result undetermined.',
     local: 'The checker supports black-and-white grids up to 15 × 15 and solves them locally in your browser.',
+    many: 'If several grids fit, compare your copy against the original before treating any sample grid as the answer. A missing separator or an accidentally blank clue can change which grids fit.',
+    practice: 'Try the two practice boards if you want to check your reasoning. Look for one conflict in the first board, then repair a copied line in the second using the same rule.',
     sudoku: 'Looking for the classic Sudoku solver?',
     otherLanguage: '简体中文',
   },
@@ -36,6 +38,8 @@ const copy = {
     meaning: '怎样看懂冲突',
     explanation: '当一行和一列要求同一格处于相反状态时，工具会给出这两条线索。请回看原题确认要改哪条。若达到搜索上限，工具会保留未判定状态。',
     local: '求解在浏览器本地完成，支持最大 15 × 15 的黑白数织。',
+    many: '如果同一组线索有多个解，请先对照原题复查，再把任何一个示例棋盘作为答案。抄漏两段中间的分隔，或把一条有黑格的线索留白，都会改变可行的棋盘。',
+    practice: '想判断自己是否理解冲突，可以选「数织练习」做两题。先判断哪一格具有互相矛盾的要求，再用同一条规则纠正另一题里抄错的线索。',
     sudoku: '打开经典数独求解器',
     otherLanguage: 'English',
   },
@@ -58,7 +62,19 @@ export default async function NonogramPage({ params }: Props) {
   const locale = (await params).locale === 'zh' ? 'zh' : 'en';
   const other = locale === 'zh' ? 'en' : 'zh';
   const c = copy[locale];
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: c.heading,
+    description: c.description,
+    url: buildLocalizedUrl(locale, path),
+    inLanguage: locale,
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Web browser',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  };
   return <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 leading-relaxed sm:px-8">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
     <header className="space-y-2">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{c.heading}</h1>
       <p className="text-muted-foreground">{c.description}</p>
@@ -71,6 +87,8 @@ export default async function NonogramPage({ params }: Props) {
     <section aria-labelledby="nonogram-conflict" className="space-y-2">
       <h2 className="text-xl font-semibold" id="nonogram-conflict">{c.meaning}</h2>
       <p>{c.explanation}</p>
+      <p>{c.many}</p>
+      <p>{c.practice}</p>
       <p>{c.local}</p>
     </section>
     <nav className="flex flex-wrap gap-x-5 gap-y-2 text-primary underline underline-offset-4">

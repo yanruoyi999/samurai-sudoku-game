@@ -167,14 +167,14 @@ function ClueFields({ axis, values, onChange, locale, issue, readOnly }: {
   locale: Language; issue?: FieldError; readOnly?: boolean;
 }) {
   const t = words[locale];
-  return <fieldset className="min-w-0 space-y-2">
+  return <fieldset data-nonogram-axis={axis} className="min-w-0 space-y-2">
     <legend className="mb-2 font-semibold">{axis === 'row' ? t.rows : t.cols}</legend>
     {values.map((value, index) => {
       const invalid = axis === issue?.axis && index === issue.line;
       return <label key={index} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span aria-hidden className="w-7 shrink-0 text-sm">{axis === 'row' ? 'R' : 'C'}{index + 1}</span>
         <span className="sr-only"><ScreenReaderLabel locale={locale} axis={axis} index={index} /></span>
-        <input maxLength={60} value={value} onChange={(event) => onChange(event.target.value, index)}
+        <input data-nonogram-clue={index} maxLength={60} value={value} onChange={(event) => onChange(event.target.value, index)}
           readOnly={readOnly} aria-invalid={invalid || undefined} autoComplete="off" spellCheck={false}
           className={`min-w-0 flex-1 ${fieldClass} ${readOnly ? 'bg-muted/70' : ''}`} />
         {invalid && <span role="alert" className="w-full text-sm text-destructive">{issue.reason === 'fit' ? t.fitError : t.inputError}</span>}
@@ -293,7 +293,7 @@ function Solver({ locale, trial }: { locale: Language; trial: boolean }) {
         <ClueFields axis="column" locale={locale} values={columns} issue={issue} readOnly={trial} onChange={(value, i) => update(setColumns, columns, i, value)} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primary} disabled={busy}>{busy ? t.working : t.run}</button>
+        <button type="submit" data-nonogram-action="solve" className={primary} disabled={busy}>{busy ? t.working : t.run}</button>
         <button type="button" className={secondary} onClick={() => {
           clearResult();
           setRows(trial ? firstRows : initialFree());
