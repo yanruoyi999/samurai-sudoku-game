@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { challenge, tutorial } from '@/lib/nonogram/practice';
-import { clueLinkPrefix, decodeClueLink, encodeClueLink, type Clues } from '@/lib/nonogram/share';
 import { MAX_SIDE, parseClue, solveNonogram, type Conflict, type SolveResult } from '@/lib/nonogram/solver';
 
 type Language = 'en' | 'zh';
-type Puzzle = Clues;
+type Puzzle = { rows: number[][]; columns: number[][] };
 
 const fixtureResult = solveNonogram(tutorial.rows, tutorial.columns);
 const teachingConflict = fixtureResult.kind === 'none' ? fixtureResult.conflict : undefined;
@@ -39,8 +38,6 @@ const words = {
     inputError: 'Enter positive whole numbers, or 0 for an empty line.',
     fitError: 'Those runs and the gaps between them do not fit.',
     answerGrid: 'One valid grid', clueGrid: 'Clue board',
-    share: 'Copy clue link', copied: 'Link copied.', shareManual: 'Copy this link to reopen the same clues:',
-    invalidLink: 'This clue link could not be opened. You can still enter clues below.',
   },
   zh: {
     lab: '数织练习', tool: '求解自选线索', first: '1. 找出矛盾格',
@@ -64,8 +61,6 @@ const words = {
     inputError: '请输入正整数。整行或整列留空时填 0。',
     fitError: '这些连续段加上间隔后超出了长度。',
     answerGrid: '一个有效棋盘', clueGrid: '线索棋盘',
-    share: '复制题面链接', copied: '链接已复制。', shareManual: '复制此链接可重新打开同一题面：',
-    invalidLink: '题面链接无法打开。你仍可在下方输入线索。',
   },
 };
 
@@ -208,16 +203,14 @@ function Result({ assessment, locale, trial }: { assessment: Assessment; locale:
   </>;
 }
 
-function Solver({ locale, trial, seed }: { locale: Language; trial: boolean; seed?: Puzzle }) {
+function Solver({ locale, trial }: { locale: Language; trial: boolean }) {
   const t = words[locale];
-  const [rows, setRows] = useState(() => trial ? firstRows : (seed?.rows.map(textClue) ?? initialFree()));
-  const [columns, setColumns] = useState(() => trial ? firstColumns : (seed?.columns.map(textClue) ?? initialFree()));
+  const [rows, setRows] = useState(() => trial ? firstRows : initialFree());
+  const [columns, setColumns] = useState(() => trial ? firstColumns : initialFree());
   const [assessment, setAssessment] = useState<Assessment>();
   const [issue, setIssue] = useState<FieldError>();
   const [busy, setBusy] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  const [sharedLink, setSharedLink] = useState('');
-  const [copied, setCopied] = useState(false);
   const task = useRef<Worker>();
   const watchdog = useRef<number>();
 
@@ -234,8 +227,6 @@ function Solver({ locale, trial, seed }: { locale: Language; trial: boolean; see
     setAssessment(undefined);
     setIssue(undefined);
     setUnavailable(false);
-    setSharedLink('');
-    setCopied(false);
   }
 
   function submit(event: FormEvent) {
@@ -269,18 +260,6 @@ function Solver({ locale, trial, seed }: { locale: Language; trial: boolean; see
       worker.postMessage(puzzle);
     } catch {
       finish();
-    }
-  }
-
-  async function copyClueLink() {
-    if (!assessment) return;
-    const url = window.location.origin + window.location.pathname + encodeClueLink(assessment.puzzle);
-    setSharedLink(url);
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // The selected link remains available for manual copying.
     }
   }
 
@@ -326,46 +305,25 @@ function Solver({ locale, trial, seed }: { locale: Language; trial: boolean; see
       {assessment && <Result assessment={assessment} locale={locale} trial={trial} />}
       {unavailable && <p>{t.unavailable}</p>}
     </div>
-    {!trial && assessment && <>
-      <button type="button" onClick={() => void copyClueLink()} className={secondary}>{t.share}</button>
-      {sharedLink && <label className="block space-y-2">
-        <span className="block text-sm" role="status">{copied ? t.copied : t.shareManual}</span>
-        <input value={sharedLink} readOnly onFocus={(event) => event.currentTarget.select()} className={fieldClass} />
-      </label>}
-    </>}
   </section>;
 }
 
-export function NonogramPractice({ locale }: { locale: Language }) {
+export function NonogramPractice({ locale, startWithTool }: { locale: Language; startWithTool: boolean }) {
   const t = words[locale];
-  const [tab, setTab] = useState<'lab' | 'tool'>('lab');
+  const [tab, setTab] = useState<'lab' | 'tool'>(startWithTool ? 'tool' : 'lab');
   const [independent, setIndependent] = useState(false);
-  const [shared, setShared] = useState<{ hash: string; seed?: Puzzle }>();
   const challengeRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function openSharedClues() {
-      const hash = window.location.hash;
-      if (!hash.startsWith(clueLinkPrefix)) return;
-      setShared({ hash, seed: decodeClueLink(hash) ?? undefined });
-      setTab('tool');
-    }
-    openSharedClues();
-    window.addEventListener('hashchange', openSharedClues);
-    return () => window.removeEventListener('hashchange', openSharedClues);
-  }, []);
 
   useEffect(() => {
     if (independent) challengeRef.current?.focus();
   }, [independent, tab]);
 
-  return <div className="space-y-4">
+  return <div data-clarity-mask="True" className="space-y-4">
     <div className="flex flex-wrap gap-2">
       <button type="button" aria-pressed={tab === 'lab'} onClick={() => setTab('lab')} className={tab === 'lab' ? primary : secondary}>{t.lab}</button>
       <button type="button" aria-pressed={tab === 'tool'} onClick={() => setTab('tool')} className={tab === 'tool' ? primary : secondary}>{t.tool}</button>
     </div>
-    {tab === 'tool' && shared && !shared.seed && <p role="status">{t.invalidLink}</p>}
-    {tab === 'tool' ? <Solver key={shared?.hash} locale={locale} trial={false} seed={shared?.seed} /> : independent
+    {tab === 'tool' ? <Solver locale={locale} trial={false} /> : independent
       ? <div className="space-y-3 rounded focus-visible:outline focus-visible:outline-2" tabIndex={-1} ref={challengeRef}>
         <Solver locale={locale} trial />
         <button type="button" className={secondary} onClick={() => setIndependent(false)}>{t.back}</button>

@@ -28,7 +28,7 @@ const copy = {
     explanation: 'Some unique puzzles require techniques beyond the three shown here. In that case the step list stops at the last supported deduction. The separate exact search can still verify and show a unique final grid. If the search reaches its limit, the solver reports that the solution count is undetermined.',
     local: 'The puzzle is checked in your browser. The solver does not upload the clues. It supports one classic 9×9 board with square 3×3 boxes.',
     related: 'Practice more Sudoku techniques',
-    links: ['Learn cross hatching', 'Learn hidden pairs', 'Open the Samurai Sudoku solver'],
+    links: ['Learn cross hatching', 'Learn hidden pairs', 'Open the Samurai Sudoku solver', 'Check row and column clues in the Nonogram solver'],
   },
   zh: {
     title: '数独求解器｜逐步解 9×9 数独',
@@ -51,7 +51,7 @@ const copy = {
     explanation: '部分有唯一解的题目需要这里没有展示的技巧。此时步骤会停在最后一项可解释的推理。单独的搜索仍可验证并显示唯一答案。如果搜索达到上限，页面会标明解的数量仍未确定。',
     local: '题目在浏览器内处理，求解器不会上传你输入的数字。支持一个经典 9×9 棋盘，每个宫为 3×3。',
     related: '继续练习数独技巧',
-    links: ['学习交叉排除', '学习隐性对', '打开武士数独求解器'],
+    links: ['学习交叉排除', '学习隐性对', '打开武士数独求解器', '用数织求解器检查行列线索'],
   },
 };
 
@@ -76,7 +76,7 @@ export default async function SudokuSolverPage({ params }: Props) {
     inLanguage: locale, applicationCategory: 'EducationalApplication', operatingSystem: 'Web browser',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   };
-  const related = ['/sudoku-cross-hatching', '/sudoku-hidden-pairs', '/games/samurai/solver'];
+  const related = ['/sudoku-cross-hatching', '/sudoku-hidden-pairs', '/games/samurai/solver', '/nonogram-solver'];
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-8">
