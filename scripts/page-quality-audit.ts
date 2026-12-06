@@ -6,6 +6,7 @@ const CONCURRENCY = 12;
 const INCOMPLETE_HEXADOKU = 'incomplete 16×16 Sudoku controls';
 const INCOMPLETE_KILLER = 'incomplete Killer Sudoku controls';
 const INCOMPLETE_SOLVER = 'incomplete Sudoku solver controls';
+const INCOMPLETE_NONOGRAM = 'incomplete Nonogram solver controls';
 
 export interface PageQualityBreakdown {
   performance: number;
@@ -73,6 +74,7 @@ function categorizePath(path: string) {
   if (path === '/' || path === '/games/samurai') return 'samurai-core';
   if (path === '/jigsaw-sudoku' || path === '/16x16-sudoku' || path === '/killer-sudoku') return 'sudoku-variant';
   if (path === '/sudoku-solver') return 'sudoku-solver';
+  if (path === '/nonogram-solver') return 'nonogram-solver';
   if (path === '/meowdoku-rules') return 'cat-logic-guide';
   if (path === '/sudoku-for-kids' || path.startsWith('/sudoku-for-kids/')) return 'kids-sudoku';
   if (path === '/printable-sudoku' || path === '/blank-sudoku-grid-printable') return 'sudoku-printable';
@@ -100,7 +102,7 @@ function scoreDemand(pathname: string, category: string) {
   if (path.includes('printable') || path.includes('pdf')) return 20;
   if (path.includes('daily') || path.includes('archive')) return 18;
   if (category === 'sudoku-guide') return 17;
-  if (category === 'sudoku-variant' || category === 'sudoku-solver') return 17;
+  if (category === 'sudoku-variant' || category === 'sudoku-solver' || category === 'nonogram-solver') return 17;
   if (path.includes('/games/minesweeper')) return 18;
   if (category === 'kids-sudoku') return 17;
   if (path.includes('/difficulty/evil') || path.includes('/difficulty/hard')) return 17;
@@ -147,6 +149,21 @@ function hasSolverControls(html: string) {
     && hasPattern(html, /<button\b[^>]*\bdata-solver-action=["']solve["']/i);
 }
 
+function hasNonogramControls(html: string) {
+  const axes = Array.from(html.matchAll(
+    /<fieldset\b[^>]*\bdata-nonogram-axis=["'](row|column)["'][^>]*>([\s\S]*?)<\/fieldset>/gi,
+  ));
+  if (new Set(axes.map(([, axis]) => axis)).size !== 2) return false;
+
+  const bothEditable = axes.every(([, , fields]) => {
+    const inputs = Array.from(fields.matchAll(/<input\b[^>]*\bdata-nonogram-clue=["'](\d+)["'][^>]*>/gi));
+    return inputs.length === 5 &&
+      inputs.every(([tag, index], position) => Number(index) === position && !/\b(?:readonly|disabled)(?=[\s=/>])/i.test(tag));
+  });
+
+  return bothEditable && /<button\b(?=[^>]*\btype=["']submit["'])(?=[^>]*\bdata-nonogram-action=["']solve["'])/i.test(html);
+}
+
 function hasKillerControls(html: string) {
   const board = html.match(/<div\b[^>]*\brole=["']group["'][^>]*\baria-label=["'](?:Killer Sudoku board|杀手数独棋盘)["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
   if (!board || !hasNineDigitPad(html)) return false;
@@ -165,6 +182,7 @@ function scorePlayability(category: string, html: string, path: string) {
   const hasInteractiveControl = hasPattern(html, /<(button|input|select|textarea)\b/i);
 
   if (category === 'sudoku-solver') return hasSolverControls(html) ? 15 : 7;
+  if (category === 'nonogram-solver') return hasNonogramControls(html) ? 15 : 7;
   if (category === 'cat-logic-guide') {
     const board = html.match(/<div\b[^>]*\baria-label=["'](?:Four by four practice board|四乘四练习盘)["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
     return board?.match(/<button\b/gi)?.length === 16 ? 15 : 7;
@@ -233,6 +251,7 @@ export function scoreHtmlPage(url: URL, html: string): PageQualityResult {
   if (path === '/16x16-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_HEXADOKU);
   if (path === '/killer-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_KILLER);
   if (path === '/sudoku-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_SOLVER);
+  if (path === '/nonogram-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_NONOGRAM);
 
   return {
     url: url.toString(),
@@ -290,7 +309,7 @@ export async function auditPageQuality(baseUrl: string, threshold = DEFAULT_THRE
     results,
     failing: results.filter((result) => result.score < threshold
       || result.issues.includes(INCOMPLETE_HEXADOKU) || result.issues.includes(INCOMPLETE_KILLER)
-      || result.issues.includes(INCOMPLETE_SOLVER)),
+      || result.issues.includes(INCOMPLETE_SOLVER) || result.issues.includes(INCOMPLETE_NONOGRAM)),
     threshold,
   };
 }
