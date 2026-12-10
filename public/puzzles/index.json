@@ -1,6 +1,17 @@
 {
   "puzzles": [
     {
+      "id": "2026-12-10",
+      "difficulty": "easy",
+      "estimatedTime": 20,
+      "checksum": "44b2fd6d",
+      "tags": [
+        "daily",
+        "easy",
+        "generated"
+      ]
+    },
+    {
       "id": "2026-12-09",
       "difficulty": "evil",
       "estimatedTime": 90,
@@ -3774,6 +3785,6 @@
       ]
     }
   ],
-  "total": 343,
-  "lastUpdated": "2026-12-09T00:00:00.000Z"
+  "total": 344,
+  "lastUpdated": "2026-12-10T00:00:00.000Z"
 }
