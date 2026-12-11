@@ -1,72 +1,121 @@
 name: Daily Samurai Sudoku
 
-# Generates one new puzzle per day, commits it, and pushes to main.
-# Vercel's Git integration then auto-deploys, so /games/samurai always
-# serves a fresh "today" puzzle and the archive keeps growing.
-
 on:
   schedule:
-    - cron: '15 16 * * *' # 00:15 Asia/Shanghai every day
-  workflow_dispatch: # allow manual runs from the Actions tab
+    - cron: '15 16 * * *' # 00:15 Asia/Shanghai
+    - cron: '37 18 * * *' # 02:37 Asia/Shanghai fallback
+    - cron: '43 23 * * *' # 07:43 Asia/Shanghai fallback
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Check today's puzzle without publishing
+        type: boolean
+        default: false
 
-permissions:
-  contents: write
-
-concurrency:
-  group: daily-puzzle
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  generate:
+  check:
+    name: Check for a missing puzzle
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      status: ${{ steps.plan.outputs.status }}
+      date: ${{ steps.plan.outputs.date }}
+      result: ${{ steps.plan.outputs.result }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check today's puzzle and other publications
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: node scripts/puzzles/daily-release.mjs plan
+
+  publish:
+    name: Publish daily puzzle
+    needs: check
+    if: needs.check.outputs.status == 'missing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: daily-puzzle
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      result: ${{ steps.release.outputs.result }}
+    steps:
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.17.1
-
-      - name: Set up Node
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 20
           cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate, validate, push and verify production
+        id: release
+        env:
+          PUZZLE_DATE: ${{ needs.check.outputs.date }}
+        run: node scripts/puzzles/daily-release.mjs publish
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate today's puzzle
+  receipt:
+    name: Record daily puzzle outcome
+    needs: [check, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write receipt and job summary
+        shell: bash
+        env:
+          CHECK_RESULT: ${{ needs.check.outputs.result }}
+          CHECK_JOB: ${{ needs.check.result }}
+          PUBLISH_RESULT: ${{ needs.publish.outputs.result }}
+          PUBLISH_JOB: ${{ needs.publish.result }}
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
         run: |
-          TODAY="$(TZ=Asia/Shanghai date +%F)"
-          DOY="$(TZ=Asia/Shanghai date +%j)"; DOY="$((10#$DOY))"
-          DIFFS=(easy medium hard evil)
-          DIFF="${DIFFS[$((DOY % 4))]}"
-          echo "Generating $DIFF puzzle for $TODAY"
-          echo "PUZZLE_DATE=$TODAY" >> "$GITHUB_ENV"
-          pnpm exec tsx scripts/puzzles/generate.ts \
-            --id "$TODAY" \
-            --difficulty "$DIFF" \
-            --output public/puzzles \
-            --skip-existing
-
-      - name: Validate puzzle corpus
-        run: pnpm validate-puzzles
-
-      - name: Commit and push if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/puzzles
-          if git diff --cached --quiet; then
-            echo "No new puzzle to commit."
-          else
-            git commit -m "chore(puzzles): daily puzzle ${PUZZLE_DATE}"
-            git pull --rebase origin main
-            git push
-          fi
+          jq -n \
+            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg event "$EVENT" --arg cron "$CRON" \
+            --arg at "$(TZ=Asia/Shanghai date +%Y-%m-%dT%H:%M:%S%z | sed -E 's/([+-][0-9]{2})([0-9]{2})$/\1:\2/')" \
+            --arg day "$(TZ=Asia/Shanghai date +%F)" \
+            --arg check_job "$CHECK_JOB" --arg publish_job "$PUBLISH_JOB" \
+            --arg check "$CHECK_RESULT" --arg publish "$PUBLISH_RESULT" '
+              ($check | if . == "" then null else fromjson end) as $plan |
+              ($publish | if . == "" then null else fromjson end) as $release |
+              ($release // (if $plan.status == "missing" then
+                {status: "failed", stage: "publish_job", error: ("Publish job ended " + $publish_job)}
+              elif $plan != null then $plan
+              else {status: "failed", stage: "check_job", error: ("Check job ended " + $check_job)} end)) as $result |
+              $result + {
+                date: ($result.date // $plan.date // $day), recordedAt: $at, run: $run,
+                event: $event, cron: $cron, checkJob: $check_job, publishJob: $publish_job
+              }
+            ' | tee daily-puzzle-receipt.json
+          {
+            echo '## Daily Samurai Sudoku'
+            echo
+            echo '```json'
+            cat daily-puzzle-receipt.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-puzzle-receipt
+          path: daily-puzzle-receipt.json
+          retention-days: 30
+          if-no-files-found: error
