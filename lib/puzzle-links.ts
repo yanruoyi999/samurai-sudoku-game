@@ -1,5 +1,19 @@
+import { isPuzzleId } from './puzzle-id';
+
 interface PuzzleLinkItem {
   id: string;
+}
+
+// Keep the first published puzzle per month stable as newer days arrive.
+export function getMonthlyPuzzleIds(puzzles: readonly PuzzleLinkItem[]): string[] {
+  const first = new Map<string, string>();
+  for (const { id } of puzzles) {
+    if (!isPuzzleId(id)) continue;
+    const month = id.slice(0, 7);
+    const earliest = first.get(month);
+    if (!earliest || id < earliest) first.set(month, id);
+  }
+  return [...first.values()].sort().reverse();
 }
 
 export function getPrimaryPrintablePuzzle<T extends PuzzleLinkItem>(
