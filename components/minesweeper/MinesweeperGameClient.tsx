@@ -160,8 +160,11 @@ export default function MinesweeperGameClient({ locale, isZh }: MinesweeperGameC
   };
 
   const statusText = getStatusText(status, isZh);
-  const boardMaxWidth = preset.cols > 16 ? "max-w-[1080px]" : preset.cols > 9 ? "max-w-[720px]" : "max-w-[420px]";
-  const cellSize = preset.cols > 16 ? "2rem" : preset.cols > 9 ? "2.25rem" : "2.5rem";
+  const isBeginner = preset.key === "beginner";
+  const boardLayout = isBeginner
+    ? "justify-center gap-0.5 sm:gap-1"
+    : preset.cols > 16 ? "max-w-[1080px] gap-1" : "max-w-[720px] gap-1";
+  const cellSize = isBeginner ? "minmax(0, 2.25rem)" : preset.cols > 16 ? "2rem" : "2.25rem";
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 md:py-10">
@@ -243,7 +246,7 @@ export default function MinesweeperGameClient({ locale, isZh }: MinesweeperGameC
               </div>
             </div>
 
-            <div className="rounded-lg border bg-secondary/20 p-3">
+            <div className={`rounded-lg border bg-secondary/20 py-3 ${isBeginner ? "px-2 sm:px-3" : "px-3"}`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">{statusText}</p>
                 <p className="text-xs text-muted-foreground">
@@ -252,7 +255,7 @@ export default function MinesweeperGameClient({ locale, isZh }: MinesweeperGameC
               </div>
               <div className="overflow-x-auto pb-2">
                 <div
-                  className={`grid gap-1 ${boardMaxWidth}`}
+                  className={`grid ${boardLayout}`}
                   style={{ gridTemplateColumns: `repeat(${preset.cols}, ${cellSize})` }}
                 >
                   {board.flat().map((cell) => (
@@ -265,7 +268,7 @@ export default function MinesweeperGameClient({ locale, isZh }: MinesweeperGameC
                         handleToggleFlag(cell);
                       }}
                       aria-label={getCellAriaLabel(cell, isZh)}
-                      className={getCellClassName(cell)}
+                      className={getCellClassName(cell, isBeginner)}
                     >
                       {getCellContent(cell)}
                     </button>
@@ -367,9 +370,9 @@ function getCellContent(cell: MinesweeperCell): string {
   return cell.adjacentMines > 0 ? String(cell.adjacentMines) : "";
 }
 
-function getCellClassName(cell: MinesweeperCell): string {
-  const base =
-    "flex h-8 w-8 items-center justify-center rounded-md border text-sm font-bold tabular transition sm:h-9 sm:w-9";
+function getCellClassName(cell: MinesweeperCell, isBeginner: boolean): string {
+  const size = isBeginner ? "aspect-square min-w-0 w-full" : "h-8 w-8 sm:h-9 sm:w-9";
+  const base = `flex ${size} items-center justify-center rounded-md border text-sm font-bold tabular transition`;
 
   if (cell.isRevealed && cell.isMine) {
     return `${base} border-destructive bg-destructive text-destructive-foreground`;
