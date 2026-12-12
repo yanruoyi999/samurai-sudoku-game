@@ -94,6 +94,14 @@
     border-color: hsl(var(--cell-border));
   }
 
+  [data-board-size="9"] .sudoku-cell > span {
+    font-size: clamp(1rem, 5.5vw, 1.65rem);
+  }
+
+  [data-board-size="9"] .sudoku-cell > .grid {
+    font-size: clamp(0.5rem, 2.45vw, 0.75rem);
+  }
+
   /* Given clues sit on a faint paper tint so they read apart from entered cells */
   .sudoku-cell-initial {
     background-color: hsl(var(--secondary));
