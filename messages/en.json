@@ -81,6 +81,11 @@
     "description": "Browse and play all available Samurai Sudoku puzzles",
     "playToday": "Play Today's Puzzle",
     "browseMore": "Browse More Puzzles",
+    "months": {
+      "title": "Play by month",
+      "description": "Open the first available puzzle of each month.",
+      "filtered": "Open the first {difficulty} puzzle of each month."
+    },
     "filters": {
       "all": "All",
       "easy": "Easy",

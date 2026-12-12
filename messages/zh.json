@@ -81,6 +81,11 @@
     "description": "浏览并游玩所有可用的武士数独谜题",
     "playToday": "今日谜题",
     "browseMore": "浏览更多谜题",
+    "months": {
+      "title": "按月选题",
+      "description": "点击日期，打开当月第一道已发布的题。",
+      "filtered": "点击日期，打开当月第一道「{difficulty}」题。"
+    },
     "filters": {
       "all": "全部",
       "easy": "简单",

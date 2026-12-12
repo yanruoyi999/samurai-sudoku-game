@@ -6,6 +6,7 @@ import { TrackedLink } from '@/components/analytics/TrackedLink';
 import { GameHistoryArchive } from '@/components/GameHistoryArchive';
 import { PrintableFreeDownloadLink } from '@/components/printable/PrintablePackOffer';
 import { PRINTABLE_STARTER_A4_PDF } from '@/lib/printable-pack';
+import { getMonthlyPuzzleIds } from '@/lib/puzzle-links';
 import { getPuzzleIndex, isPuzzleDifficulty } from '@/lib/puzzles';
 import { buildLanguageAlternates, buildLocalizedUrl } from '@/lib/seo';
 
@@ -88,6 +89,10 @@ export default async function ArchivePage({
   const filteredPuzzles = selectedDifficulty
     ? index.puzzles.filter((puzzle) => puzzle.difficulty === selectedDifficulty)
     : index.puzzles;
+  const monthlyIds = getMonthlyPuzzleIds(filteredPuzzles);
+  const dateLabel = new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
+  });
   const totalPages = Math.max(1, Math.ceil(filteredPuzzles.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const pageStart = (safePage - 1) * pageSize;
@@ -213,6 +218,29 @@ export default async function ArchivePage({
             />
           </div>
         </div>
+
+        {monthlyIds.length > 0 && (
+          <nav className="mb-6" aria-labelledby="archive-months">
+            <h2 id="archive-months" className="font-semibold">{t('months.title')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selectedDifficulty
+                ? t('months.filtered', { difficulty: tGame(`difficulty.${selectedDifficulty}`) })
+                : t('months.description')}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+              {monthlyIds.map(id => (
+                <Link
+                  key={id}
+                  href={`/${locale}/games/samurai/${id}`}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border px-1 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <time dateTime={id}>{dateLabel.format(new Date(id))}</time>
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
 
         <section className="rounded-lg border bg-card overflow-hidden">
           <div className="border-b px-4 py-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
