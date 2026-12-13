@@ -11,6 +11,13 @@ describe('PVUV geographic default', () => {
 
   it.each([
     ['1', 'production', 'US', true],
+    ['1', 'production', 'HK', true],
+    ['1', 'production', 'JP', true],
+    ['1', 'production', 'AU', true],
+    ['1', 'production', 'NZ', true],
+    ['1', 'production', 'CN', false],
+    ['1', 'production', 'FR', false],
+    ['1', 'production', 'HK, US', false],
     ['1', 'production', 'CA', false],
     ['1', 'production', 'XX', false],
     ['1', 'production', 'US, CA', false],
@@ -36,4 +43,21 @@ describe('PVUV geographic default', () => {
     const response = GET(request({ 'x-vercel-ip-country': 'US', [header]: '1' }));
     expect(await response.json()).toBe(false);
   });
+});
+
+it('stops the temporary IN default in May 2027', async () => {
+  vi.stubEnv('VERCEL', '1');
+  vi.stubEnv('VERCEL_ENV', 'production');
+  const now = vi.spyOn(Date, 'now');
+  try {
+    for (const offset of [-1, 0]) {
+      now.mockReturnValue(Date.UTC(2027, 4, 1) + offset);
+      const response = GET(new Request('https://www.samuraisudoku.net/api/pvuv-default', {
+        headers: { 'x-vercel-ip-country': 'IN' },
+      }));
+      expect(await response.json()).toEqual(offset < 0);
+    }
+  } finally {
+    now.mockRestore();
+  }
 });
