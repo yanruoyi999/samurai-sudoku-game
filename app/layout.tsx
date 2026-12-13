@@ -81,8 +81,8 @@ export default async function RootLayout({
           <GoogleAnalyticsListener />
         </Suspense>
         <ClarityConsent />
-        <VercelAnalytics />
-        <SpeedInsights />
+        {process.env.CF_RELEASE !== "1" && <VercelAnalytics />}
+        {process.env.CF_RELEASE !== "1" && <SpeedInsights />}
       </body>
     </html>
   );

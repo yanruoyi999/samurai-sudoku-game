@@ -132,3 +132,15 @@ describe('production confirmation', () => {
     await expect(confirmProduction(inspect, vi.fn(), 2)).rejects.toThrow('English route HTTP 404');
   });
 });
+
+it('reports a failed Cloudflare publication without another push', async () => {
+  const verify=vi.fn();
+  const push=vi.fn(()=>true);
+  const result=await publishDailyPuzzle(date,{
+    checkout:()=> 'main', exists:()=>false, generate:()=>({sha:'example'}),push,verify,
+    deploy:()=>{throw Error('deployment failed');},
+  });
+  expect(result).toMatchObject({status:'failed',stage:'deploy_cloudflare',commit:'example'});
+  expect(push).toHaveBeenCalledTimes(1);
+  expect(verify).not.toHaveBeenCalled();
+});

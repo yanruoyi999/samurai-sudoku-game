@@ -31,7 +31,7 @@ export function planDailyRelease(date, { exists, active, checkOnly }) {
   return { date, status: checkOnly ? 'would_publish' : 'missing' };
 }
 
-export async function publishDailyPuzzle(date, { checkout, exists, generate, push, verify }) {
+export async function publishDailyPuzzle(date, { checkout, exists, generate, push, verify, deploy }) {
   let stage;
   let commit;
   try {
@@ -47,6 +47,10 @@ export async function publishDailyPuzzle(date, { checkout, exists, generate, pus
       if (!push(candidate.sha, base)) continue;
       commit = candidate.sha;
 
+      if (deploy) {
+        stage = 'deploy_cloudflare';
+        await deploy(commit);
+      }
       stage = 'verify_production';
       const production = await verify(date, candidate.hash);
       return { date, status: 'published', commit, production };
@@ -186,6 +190,13 @@ async function main() {
         exists,
         generate: generateCommit,
         push: pushMain,
+        deploy: process.env.CF_DEPLOY === 'enabled' ? commit => {
+          const { CLOUDFLARE_API_TOKEN, ...env } = process.env;
+          if (!CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw Error('Missing Cloudflare credentials');
+          execFileSync(process.execPath, ['edge/package.mjs'], { env, stdio: 'inherit' });
+          if (fetchMain() !== commit) throw Error('Main advanced during build; refusing stale release');
+          execFileSync('pnpm', ['exec','wrangler','deploy','--keep-vars'], { stdio:'inherit' });
+        } : undefined,
         verify: (id, hash) => confirmProduction(() => inspectProduction(id, hash), () => delay(10000), 24),
       });
     } else {
