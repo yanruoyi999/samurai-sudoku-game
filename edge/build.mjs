@@ -21,7 +21,7 @@ for(const f of readdirSync(src,{recursive:true})){
   }
 }
 const sitemap=[...readFileSync(out+'/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>new URL(m[1]).pathname);
-const extra={};
+const extra={latest:JSON.parse(readFileSync('public/puzzles/index.json')).puzzles[0].id};
 const targets=new Set(sitemap);
 for(const route of Object.keys(JSON.parse(readFileSync('.next/server/app-paths-manifest.json')))){
   if(route.startsWith("/_") || !route.endsWith('/page'))continue;
