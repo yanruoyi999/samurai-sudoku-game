@@ -15,6 +15,7 @@ import {
 
 function PageCountListener() {
   const [choicePath, showChoice] = useState<string | null>(null);
+  const [counting, setCounting] = useState(false);
   const pathname = usePathname();
   const params = useSearchParams();
   const current = useRef({ key: '', sent: false });
@@ -34,13 +35,21 @@ function PageCountListener() {
       const page = current.current;
       if (page.sent || document.visibilityState !== 'visible') return;
       page.sent = reportPageCount(pathname, policy?.page === page && policy.enabled);
-      if (page.sent || policy?.page === page) return;
+      if (page.sent) {
+        setCounting(true);
+        showChoice(pathname);
+        return;
+      }
+      if (policy?.page === page) return;
       const request = fetchPageCountDefault(pathname);
       if (!request) return;
       const pending = { page, enabled: false };
       policy = pending;
       void request.then((enabled) => {
-        if (active && policy === pending) showChoice(!enabled && getPageCountPreference() === 'default' && canCountHere() ? pathname : null);
+        if (active && policy === pending && !page.sent) {
+          setCounting(false);
+          showChoice(!enabled && getPageCountPreference() === 'default' && canCountHere() ? pathname : null);
+        }
         pending.enabled = enabled;
         if (active && policy === pending) countVisiblePage();
       });
@@ -66,7 +75,10 @@ function PageCountListener() {
   }, [pathname, params]);
   useEffect(() => {
     const hide = (event: Event) => {
-      if (event.type === 'storage' && (event as StorageEvent).key !== 'pvuv-permission-v1') return;
+      if (event.type === 'storage') {
+        const { key, newValue } = event as StorageEvent;
+        if (key !== 'pvuv-permission-v1' || newValue === 'yes') return;
+      }
       showChoice(null);
     };
     window.addEventListener('storage', hide);
@@ -90,10 +102,10 @@ function PageCountListener() {
   }
   return (
     <aside className="mx-auto my-4 max-w-3xl rounded-xl border p-4 text-sm print:hidden">
-      <p>{isZh ? '允许使用 PVUV 统计访问吗？PVUV 会在此浏览器保存随机编号。可随时在隐私页关闭。' : 'Allow PVUV usage counts? PVUV stores random IDs in this browser. You can opt out anytime in Privacy.'}</p>
+      <p>{counting ? (isZh ? 'PVUV 统计已开启。PVUV 在本浏览器保存随机编号。' : 'PVUV usage counts are on. PVUV stores random IDs in this browser.') : (isZh ? '允许使用 PVUV 统计访问吗？PVUV 会在此浏览器保存随机编号。可随时在隐私页关闭。' : 'Allow PVUV usage counts? PVUV stores random IDs in this browser. You can opt out anytime in Privacy.')}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(true)}>{isZh ? '允许统计' : 'Allow counts'}</button>
-        <button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(false)}>{isZh ? '不允许' : 'Decline'}</button>
+        {!counting && (<button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(true)}>{isZh ? '允许统计' : 'Allow counts'}</button>)}
+        <button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(false)}>{counting ? (isZh ? '关闭统计' : 'Turn off counts') : (isZh ? '不允许' : 'Decline')}</button>
         <a className="underline" href={isZh ? '/zh/privacy' : '/en/privacy'}>{isZh ? '隐私说明' : 'Privacy'}</a>
       </div>
     </aside>
