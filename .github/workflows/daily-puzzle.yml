@@ -40,13 +40,14 @@ jobs:
         run: node scripts/puzzles/daily-release.mjs plan
 
   publish:
+    environment: cloudflare-production
     name: Publish daily puzzle
     needs: check
     if: needs.check.outputs.status == 'missing'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: daily-puzzle
+      group: workers-production
       cancel-in-progress: false
     permissions:
       contents: write

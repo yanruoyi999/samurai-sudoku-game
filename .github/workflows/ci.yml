@@ -86,6 +86,10 @@ jobs:
           retention-days: 7
 
   cloudflare:
+    environment: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'cloudflare-production' || 'cloudflare-validation' }}
+    concurrency:
+      group: ${{ github.event_name == 'push' && 'workers-production' || github.ref }}
+      cancel-in-progress: false
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -114,4 +118,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler deploy --keep-vars
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
+          pnpm exec wrangler deploy --keep-vars --message "$GITHUB_SHA"
+          curl --fail --silent --show-error --retry 3 https://www.samuraisudoku.net/sitemap.xml -o /tmp/live.xml
+          cmp .cf-out/assets/sitemap.xml /tmp/live.xml
