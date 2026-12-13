@@ -84,8 +84,8 @@ export default async function LocaleLayout({
       >
         <div className="font-sans">
           <SiteHeader locale={locale} />
-          <PvuvPageCount />
           {children}
+          <PvuvPageCount />
           <InstallPrompt locale={locale} />
           <TypeformFeedbackButton locale={locale} />
         </div>

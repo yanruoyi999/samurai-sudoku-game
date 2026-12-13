@@ -14,6 +14,7 @@ import {
 } from '@/lib/analytics/pvuv';
 
 function PageCountListener() {
+  const [choicePath, showChoice] = useState<string | null>(null);
   const pathname = usePathname();
   const params = useSearchParams();
   const current = useRef({ key: '', sent: false });
@@ -39,10 +40,12 @@ function PageCountListener() {
       const pending = { page, enabled: false };
       policy = pending;
       void request.then((enabled) => {
+        if (active && policy === pending) showChoice(!enabled && getPageCountPreference() === 'default' && canCountHere() ? pathname : null);
         pending.enabled = enabled;
         if (active && policy === pending) countVisiblePage();
       });
     };
+    window.addEventListener('page-count-accepted', countVisiblePage);
     const stopWatchingPreferences = onPageCountPreferenceChange(countVisiblePage);
     countVisiblePage();
     const navigation = (window as Window & { navigation?: EventTarget })
@@ -53,6 +56,7 @@ function PageCountListener() {
     document.addEventListener('visibilitychange', countVisiblePage);
     return () => {
       active = false;
+      window.removeEventListener('page-count-accepted', countVisiblePage);
       stopWatchingPreferences();
       navigation?.removeEventListener('currententrychange', countVisiblePage);
       window.removeEventListener('hashchange', countVisiblePage);
@@ -60,7 +64,40 @@ function PageCountListener() {
       document.removeEventListener('visibilitychange', countVisiblePage);
     };
   }, [pathname, params]);
-  return null;
+  useEffect(() => {
+    const hide = (event: Event) => {
+      if (event.type === 'storage' && (event as StorageEvent).key !== 'pvuv-permission-v1') return;
+      showChoice(null);
+    };
+    window.addEventListener('storage', hide);
+    window.addEventListener('hashchange', hide);
+    return () => {
+      window.removeEventListener('storage', hide);
+      window.removeEventListener('hashchange', hide);
+    };
+  }, []);
+  if (!pathname || choicePath !== pathname || params?.toString()) return null;
+  const isZh = pathname.startsWith('/zh');
+  function choose(allow: boolean) {
+    try {
+      setPageCountPreference(allow ? 'yes' : 'no');
+      showChoice(null);
+      window.dispatchEvent(new Event('page-count-accepted'));
+    } catch {
+      // Storage unavailable: leave counting off.
+      showChoice(null);
+    }
+  }
+  return (
+    <aside className="mx-auto my-4 max-w-3xl rounded-xl border p-4 text-sm print:hidden">
+      <p>{isZh ? '允许使用 PVUV 统计访问吗？PVUV 会在此浏览器保存随机编号。可随时在隐私页关闭。' : 'Allow PVUV usage counts? PVUV stores random IDs in this browser. You can opt out anytime in Privacy.'}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(true)}>{isZh ? '允许统计' : 'Allow counts'}</button>
+        <button type="button" className="min-h-11 rounded border px-4" onClick={() => choose(false)}>{isZh ? '不允许' : 'Decline'}</button>
+        <a className="underline" href={isZh ? '/zh/privacy' : '/en/privacy'}>{isZh ? '隐私说明' : 'Privacy'}</a>
+      </div>
+    </aside>
+  );
 }
 
 export function PvuvPageCount() {
