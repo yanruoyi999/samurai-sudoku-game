@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 import { createDownloadToken, isStrongDownloadTokenSecret } from "@/lib/download-token";
 import { isTrustedSameOriginRequest } from "@/lib/request-origin";
@@ -74,7 +73,7 @@ export async function POST(request: Request) {
 }
 
 function noStoreJson(body: unknown, status: number) {
-  return NextResponse.json(body, {
+  return Response.json(body, {
     status,
     headers: { "Cache-Control": "private, no-store, max-age=0" },
   });
