@@ -233,6 +233,9 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/masyu-puzzle', destination: '/en/masyu-puzzle', permanent: true,
+      },
+      {
         source: '/shingoki-puzzle',
         destination: '/en/shingoki-puzzle',
         permanent: true,

@@ -6,6 +6,7 @@ const CONCURRENCY = 12;
 const INCOMPLETE_HEXADOKU = 'incomplete 16×16 Sudoku controls';
 const INCOMPLETE_KILLER = 'incomplete Killer Sudoku controls';
 const INCOMPLETE_SOLVER = 'incomplete Sudoku solver controls';
+const INCOMPLETE_MASYU = 'incomplete Masyu board or reasoning controls';
 const INCOMPLETE_NONOGRAM = 'incomplete Nonogram solver controls';
 
 export interface PageQualityBreakdown {
@@ -178,7 +179,21 @@ function hasKillerControls(html: string) {
   return cageSums.every(sum => sum <= 45) && cageSums.reduce((total, sum) => total + sum, 0) === 405;
 }
 
+function hasMasyuControls(html: string) {
+  const labels = new Set(Array.from(html.matchAll(/<button\b(?![^>]*\bdisabled\b)(?=[^>]*aria-pressed="false")[^>]*aria-label="([A-D][1-4]-[A-D][1-4])"/g), m => m[1]));
+  const columns = 'ABCD';
+  for (let x = 0; x < 4; x++) {
+    for (let y = 1; y <= 4; y++) {
+      const start = columns[x] + y + '-';
+      if (x < 3 && !labels.has(start + columns[x+1] + y)) return false;
+      if (y < 4 && !labels.has(start + columns[x] + (y+1))) return false;
+    }
+  }
+  return (html.match(/<input\b(?=[^>]*type="radio")[^>]*name="reason"/g)?.length ?? 0) === 3;
+}
+
 function scorePlayability(category: string, html: string, path: string) {
+  if (path === '/masyu-puzzle') return hasMasyuControls(html) ? 15 : 7;
   const hasInteractiveControl = hasPattern(html, /<(button|input|select|textarea)\b/i);
 
   if (category === 'sudoku-solver') return hasSolverControls(html) ? 15 : 7;
@@ -251,6 +266,7 @@ export function scoreHtmlPage(url: URL, html: string): PageQualityResult {
   if (path === '/16x16-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_HEXADOKU);
   if (path === '/killer-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_KILLER);
   if (path === '/sudoku-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_SOLVER);
+  if (path === '/masyu-puzzle' && breakdown.playability < 15) issues.push(INCOMPLETE_MASYU);
   if (path === '/nonogram-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_NONOGRAM);
 
   return {
@@ -309,7 +325,7 @@ export async function auditPageQuality(baseUrl: string, threshold = DEFAULT_THRE
     results,
     failing: results.filter((result) => result.score < threshold
       || result.issues.includes(INCOMPLETE_HEXADOKU) || result.issues.includes(INCOMPLETE_KILLER)
-      || result.issues.includes(INCOMPLETE_SOLVER) || result.issues.includes(INCOMPLETE_NONOGRAM)),
+      || result.issues.includes(INCOMPLETE_MASYU) || result.issues.includes(INCOMPLETE_SOLVER) || result.issues.includes(INCOMPLETE_NONOGRAM)),
     threshold,
   };
 }
