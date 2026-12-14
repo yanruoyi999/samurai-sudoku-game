@@ -195,7 +195,7 @@ async function main() {
           if (!CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw Error('Missing Cloudflare credentials');
           execFileSync(process.execPath, ['edge/package.mjs'], { env, stdio: 'inherit' });
           if (fetchMain() !== commit) throw Error('Main advanced during build; refusing stale release');
-          execFileSync('pnpm', ['exec','wrangler','deploy','--keep-vars'], { stdio:'inherit' });
+          execFileSync('pnpm', ['exec','wrangler','deploy','--keep-vars','--message',commit], { stdio:'inherit' });
         } : undefined,
         verify: (id, hash) => confirmProduction(() => inspectProduction(id, hash), () => delay(10000), 24),
       });

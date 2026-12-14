@@ -113,6 +113,16 @@ jobs:
           NEXT_PUBLIC_SUDOKU_GA_ID: ${{ vars.NEXT_PUBLIC_SUDOKU_GA_ID }}
           NEXT_PUBLIC_SUDOKU_TYPEFORM_FORM_ID: ${{ vars.NEXT_PUBLIC_SUDOKU_TYPEFORM_FORM_ID }}
         run: node edge/package.mjs
+      - name: Reject a stale main build before publishing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CF_DEPLOY == 'enabled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::error::main advanced during build. Refusing to overwrite a newer puzzle."
+            exit 1
+          fi
       - name: Deploy tested main when Cloudflare publishing is enabled
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CF_DEPLOY == 'enabled'
         env:
