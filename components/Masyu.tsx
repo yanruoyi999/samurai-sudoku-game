@@ -33,10 +33,13 @@ export function Masyu({ locale }: {locale: 'en'|'zh'}) {
   function check() {
     if (stage===0) {
       const correct = ['A1-B1','A1-A2'].includes(lines[0]) && reason==='1';
-      setStage(1);
-      if(!correct) draw([]);
-      set(correct?t('Exactly right. Keep that edge.','正确，已保留这条边。'):t('Review the corner rule, then draw from scratch.','看看角落的规则，再从头连线。'));
       emit('reason_submit',correct?'correct':'incorrect');
+      if (!correct) {
+        set(t('Try again. Look at the pearl color and the two sides of the corner.','再试一次，留意珠子的颜色和角落的两条边。'));
+        return;
+      }
+      setStage(1);
+      set(t('Exactly right. Keep that edge.','正确，已保留这条边。'));
       return;
     }
     const result=checkLoop(board,lines);

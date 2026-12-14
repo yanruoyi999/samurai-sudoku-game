@@ -368,3 +368,15 @@ describe('page quality scoring', () => {
     ]);
   });
 });
+
+it('requires all 24 distinct playable Masyu edges and all three reason choices', () => {
+  const url = new URL('https://www.samuraisudoku.net/en/masyu-puzzle');
+  const buttons = ['A','B','C','D'].flatMap((col,x) => [1,2,3,4].flatMap(row =>
+    [x < 3 ? 'ABCD'[x+1] + row : '', row < 4 ? col + (row+1) : '']
+      .filter(Boolean).map(end => `<button aria-pressed="false" aria-label="${col}${row}-${end}"></button>`))).join('');
+  const choices = '<input type="radio" name="reason">'.repeat(3);
+  expect(scoreHtmlPage(url, buttons+choices).breakdown.playability).toBe(15);
+  for (const broken of [buttons, buttons.replace('A1-B1','A1-A2')+choices, buttons.replace('<button','<button disabled')+choices]) {
+    expect(scoreHtmlPage(url, broken).issues).toContain('incomplete Masyu board or reasoning controls');
+  }
+});
