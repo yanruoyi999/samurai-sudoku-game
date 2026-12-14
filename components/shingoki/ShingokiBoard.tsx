@@ -2,16 +2,17 @@ import type { Locale } from '@/i18n';
 import { columns, dots, edges, rows, type Clue } from '@/lib/shingoki/board';
 
 export function ShingokiBoard({ clues, selected, disabled, onSelect, locale }: {
-  clues: Clue[];
+  clues: (Omit<Clue, 'count'> & { count?: number })[];
   selected: string[];
   disabled: boolean;
   onSelect: (id: string) => void;
   locale: Locale;
 }) {
   const zh = locale === 'zh';
+  const name = clues[0]?.count === undefined ? 'Masyu' : 'Shingoki';
   const position = (x: number, y: number) => ({ gridColumn: x + 2, gridRow: y + 2 });
   return <figure className="w-full max-w-sm space-y-3">
-    <div role="group" aria-label={zh ? 'Shingoki 点阵棋盘' : 'Shingoki dot board'}
+    <div role="group" aria-label={name + (zh ? ' 点阵棋盘' : ' dot board')}
       className="grid grid-cols-[1.25rem_repeat(7,minmax(0,1fr))] grid-rows-[1.25rem_repeat(7,minmax(0,1fr))] place-items-center rounded-lg border border-border bg-card p-1 text-sm font-medium aspect-square">
       {columns.map((letter, x) => <span aria-hidden="true" key={letter} style={position(x * 2, -1)}>{letter}</span>)}
       {rows.map((number, y) => <span aria-hidden="true" key={number} style={position(-1, y * 2)}>{number}</span>)}
@@ -39,7 +40,7 @@ export function ShingokiBoard({ clues, selected, disabled, onSelect, locale }: {
     </div>
     <figcaption className="text-sm text-muted-foreground">{clues.map(clue => {
       const color = clue.color === 'white' ? (zh ? '白圈' : 'white') : (zh ? '黑圈' : 'black');
-      return clue.dot + ' ' + color + ' ' + clue.count;
+      return clue.dot + ' ' + color + (clue.count === undefined ? '' : ' ' + clue.count);
     }).join(' · ')}</figcaption>
   </figure>;
 }

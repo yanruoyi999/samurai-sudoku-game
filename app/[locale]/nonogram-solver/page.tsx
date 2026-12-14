@@ -92,6 +92,7 @@ export default async function NonogramPage({ params }: Props) {
       <p>{c.local}</p>
     </section>
     <nav className="flex flex-wrap gap-x-5 gap-y-2 text-primary underline underline-offset-4">
+      <Link href={`/${locale}/masyu-puzzle`}>{locale === "zh" ? "玩两道珍珠回路" : "Try two Masyu loop puzzles"}</Link>
       <Link href={`/${locale}/sudoku-solver`}>{c.sudoku}</Link>
       <Link href={`/${other}${path}`} hrefLang={other} lang={other}>{c.otherLanguage}</Link>
     </nav>
