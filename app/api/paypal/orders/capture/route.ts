@@ -30,6 +30,10 @@ export async function POST(request: Request) {
     return noStoreJson({ error: "Invalid JSON request." }, 400);
   }
 
+  if (!body || typeof body !== "object" ||
+    (body.recoverOnly !== undefined && typeof body.recoverOnly !== "boolean")) {
+    return noStoreJson({ error: "Invalid recovery request." }, 400);
+  }
   const orderID = typeof body.orderID === "string" ? body.orderID : "";
   const recoveryKey = typeof body.recoveryKey === "string" ? body.recoveryKey : "";
   if (!isValidPayPalOrderId(orderID) || !isValidRecoveryKey(recoveryKey)) {

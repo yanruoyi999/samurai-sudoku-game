@@ -1,7 +1,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 const port = '3741';
-const env = {...process.env, CF_RELEASE:'1', PAYPAL_ENVIRONMENT:'live', CF_PAYMENT_ORIGIN:'vercel'};
+const env = {...process.env, CF_RELEASE:'1', PAYPAL_ENVIRONMENT:'live', CF_PAYMENT_ORIGIN:'worker'};
 if (!env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || env.NEXT_PUBLIC_APP_URL !== 'https://www.samuraisudoku.net') throw Error('Missing public production configuration');
 execFileSync('pnpm',['build'],{stdio:'inherit',env});
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',port],{stdio:'inherit',env});
