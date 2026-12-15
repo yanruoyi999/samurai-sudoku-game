@@ -53,7 +53,12 @@ export default async function StarBattlePage({ params }: Props) {
   const locale = (await params).locale === 'zh' ? 'zh' : 'en';
   const c = copy[locale];
   const linkClass = 'font-medium text-primary underline underline-offset-4';
+  const chinese = locale === 'zh';
   return <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 leading-7 sm:px-8">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'Game', name: c.heading,
+      description: c.description, inLanguage: locale, url: buildLocalizedUrl(locale, path)
+    }) }} />
     <header className="space-y-3">
       <h1 className="text-4xl font-bold tracking-tight">{c.heading}</h1>
       <p className="max-w-xl text-muted-foreground">{c.description}</p>
@@ -78,5 +83,11 @@ export default async function StarBattlePage({ params }: Props) {
         <li><Link className={linkClass} href={`/${locale}/meowdoku-rules`}>{c.cat}</Link></li>
       </ul>
     </nav>
+  <section className="space-y-3">
+      <h2 className="text-xl font-bold">{chinese ? '换个例子检查推理' : 'Check your reasoning'}</h2>
+      <p>{chinese ? '假设某个区域只有横向相邻的两个格子。还不知道星星在哪一格，也能确定这一行的其他格子都不能放星，因为这个区域必须用掉本行唯一的一颗星。再看这两个候选格正上方和正下方的四个格子。不管星星落在哪个候选格，它们都会与星星共享边或角，所以四个格子都可以排除。' : 'A star in the middle of a 2×2 corner excludes all three other cells in that block. If an entire region fits inside the block, exactly one cell there must contain a star. Check the rows above and below before choosing it.'}</p>
+      {chinese && <p>检查边角时，先圈出一个两行两列的小方块。里面任意两格都会接触，所以最多放一颗星。如果有两个区域分别只剩候选格在这个方块内，说明之前排除过头了。退回最近一次拿不准的决定，看看有没有把只在一条斜线上、却没有直接接触的格子也排除了。完成后分别数每行、每列、每个区域，再沿斜线检查相邻格。</p>}
+      <Link className="underline" href={'/' + locale + '/suguru-puzzle'}>{chinese ? '继续练习排除法' : 'Practice elimination'} · Suguru</Link>
+    </section>
   </main>;
 }
