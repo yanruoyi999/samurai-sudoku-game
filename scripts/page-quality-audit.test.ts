@@ -380,3 +380,20 @@ it('requires all 24 distinct playable Masyu edges and all three reason choices',
     expect(scoreHtmlPage(url, broken).issues).toContain('incomplete Masyu board or reasoning controls');
   }
 });
+
+it('requires the actual board and explanation options for logic lessons', () => {
+  const radio = (id:string) => ('<input type="radio" name="'+id+'">').repeat(3);
+  const cells = (attr:string,n:number) => Array.from({length:n},(_,i)=>'<button '+attr+'="'+i+'" aria-label="square '+i+'" aria-pressed="false"></button>').join('');
+  for (const [slug,board,options] of [
+    ['suguru', cells('data-suguru-cell',20),radio('suguru-reason')],
+    ['star-battle',cells('data-cell',25),['singleton','edge','corners'].map(x=>'<option value="'+x+'"></option>').join('')],
+    ['train-tracks','<div data-tracks-board></div>'+radio('track-edge'),radio('track-reason')],
+    ['shingoki',cells('data-edge',24),radio('shingoki-reason')]
+  ]) {
+    const url = new URL('https://www.samuraisudoku.net/en/'+slug+'-puzzle');
+    expect(scoreHtmlPage(url,board+options).breakdown.playability).toBe(15);
+    for (const broken of [board,options,'<button>Menu</button>']) {
+      expect(scoreHtmlPage(url,broken).issues).toContain('incomplete logic lesson controls');
+    }
+  }
+});

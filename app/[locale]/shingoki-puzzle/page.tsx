@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title, description, alternates: { canonical, languages: buildLanguageAlternates(path) },
     openGraph: { title, description, url: canonical, type: 'website' },
-    robots: { index: false, follow: true },
+    robots: { index: true, follow: true },
   };
 }
 
@@ -50,7 +50,12 @@ export default async function ShingokiPage({ params, searchParams }: Props) {
   const qa = qaSource((await searchParams).qa);
   const other = locale === 'en' ? 'zh' : 'en';
   const c = copy[locale];
+  const chinese = locale === 'zh';
   return <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 leading-7 sm:px-8">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'Game', name: c.heading,
+      description: c.description, inLanguage: locale, url: buildLocalizedUrl(locale, path)
+    }) }} />
     <header className="space-y-2">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{c.heading}</h1>
       <p className="text-muted-foreground">{c.description}</p>
@@ -64,5 +69,11 @@ export default async function ShingokiPage({ params, searchParams }: Props) {
       <Link href={withQa('/' + locale + '/train-tracks-puzzle', qa)}>{c.back}</Link>
       <a href={withQa('/' + other + path, qa)} lang={other}>{c.language}</a>
     </nav>
+  <section className="space-y-3">
+      <h2 className="text-xl font-bold">{chinese ? '换个例子检查推理' : 'Check your reasoning'}</h2>
+      <p>{chinese ? '从一个白色的 3 出发，沿直线向两边数边数，两侧至少各走一条，所以只能是一边一条，另一边两条。若白圈左侧到边界只有一条边，且已经确定横向通过，那么右边必须连续走两条边，不能刚到下一点就拐弯。数的时候只算走过的线段，不把出发点再算一次。' : 'At a white 3, two straight runs must have lengths one and two in some order. Trace both sides independently. At a black 3 the same split works, but the runs meet at a right angle. Do not count a segment beyond the next turn.'}</p>
+      {chinese && <p>换成黑色的 3，长度的分配仍然相同，但两条路径现在互相垂直。先检查转弯方向有没有越界，再沿每一边数到下一个转角为止。经过空点继续直走时，长度还要累加。遇到转角立即停止，转过去的第一段不能多算。局部都符合数字后，再沿着线走一圈，检查有没有提前闭合的小圈把其他带数字的点留在外面。</p>}
+      <Link className="underline" href={'/' + locale + '/star-battle-puzzle'}>{chinese ? '继续练习排除法' : 'Practice elimination'} · Star Battle</Link>
+    </section>
   </main>;
 }
