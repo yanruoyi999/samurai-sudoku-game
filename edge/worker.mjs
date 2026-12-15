@@ -53,24 +53,10 @@ const worker = {
     }
     if (!['GET','HEAD'].includes(req.method)) return new Response(null,{status:405});
     if (p.startsWith('/__pages/') || p.startsWith('/.')) return new Response(null,{status:404});
-    // During the transition an older snapshot must not mask a newly published puzzle.
-    const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
-    const daily=/^\/(?:en|zh)\/games\/samurai\/(\d{4}-\d{2}-\d{2})$/.exec(p) ||
-      /^\/puzzles\/\d{4}\/(\d{4}-\d{2}-\d{2})\.json$/.exec(p);
-    const hub=/^\/(en|zh)(\/games\/samurai(\/(archive|daily))?)?$/.test(p) ||
-      ['/puzzles/index.json','/llms.txt','/sitemap.xml'].includes(p);
-    if(live && ((daily && daily[1]>manifest.latest && daily[1]<=day) || (hub && day>manifest.latest))){
-      try{
-        const origin=await fetch(req);
-        if(origin.ok || daily)return origin;
-      }catch{
-        if(daily)return new Response('Puzzle temporarily unavailable',{status:503,headers:{'Retry-After':'300'}});
-      }
-    }
+    // Serve one atomic release, including missing dates and asset misses.
     const page=manifest.pages[p];
     const rsc=false;
     const res=page ? await asset(env,url,page+(rsc?'.rsc':'.html')) : await env.ASSETS.fetch(req);
-    if(live && res.status===404 && p.startsWith('/_next/static/'))return fetch(req);
     const headers=new Headers(res.headers);
     headers.set('X-Content-Type-Options','nosniff');
     headers.set('X-Hosting','samurai-cf');

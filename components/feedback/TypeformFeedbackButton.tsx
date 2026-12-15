@@ -64,6 +64,7 @@ export function TypeformFeedbackButton({ locale }: TypeformFeedbackButtonProps) 
   const isZh = locale === "zh";
   const routePuzzleId = pathname?.match(/\/games\/samurai\/(\d{4}-\d{2}-\d{2})/)?.[1];
   const effectivePuzzleId = puzzleId ?? routePuzzleId;
+  const inlineFeedback = /^\/(en|zh)\/masyu-puzzle\/?$/.test(pathname ?? "");
   const hasMobileGameControls = Boolean(
     pathname?.match(/^\/(?:en|zh)\/games\/(?:samurai(?:\/\d{4}-\d{2}-\d{2})?|minesweeper)$/),
   );
@@ -96,10 +97,10 @@ export function TypeformFeedbackButton({ locale }: TypeformFeedbackButtonProps) 
         })
       }
       aria-label={isZh ? "反馈武士数独题目" : "Send Samurai Sudoku feedback"}
-      className={`fixed right-3 z-40 h-11 w-11 items-center justify-center rounded-full border border-primary/20 bg-primary p-0 text-sm font-semibold text-primary-foreground shadow-lg transition hover:bg-primary/90 md:bottom-5 md:right-5 md:flex md:h-auto md:w-auto md:px-4 md:py-2 ${hasMobileGameControls ? "hidden" : "bottom-3 flex"}`}
+      className={inlineFeedback ? "mx-auto my-6 flex min-h-11 w-fit items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" : `fixed right-3 z-40 h-11 w-11 items-center justify-center rounded-full border border-primary/20 bg-primary p-0 text-sm font-semibold text-primary-foreground shadow-lg transition hover:bg-primary/90 md:bottom-5 md:right-5 md:flex md:h-auto md:w-auto md:px-4 md:py-2 ${hasMobileGameControls ? "hidden" : "bottom-3 flex"}`}
     >
-      <span className="text-lg md:hidden" aria-hidden>?</span>
-      <span className="hidden md:inline">{isZh ? "反馈题目" : "Feedback"}</span>
+      <span className={inlineFeedback ? "hidden" : "text-lg md:hidden"} aria-hidden>?</span>
+      <span className={inlineFeedback ? "inline" : "hidden md:inline"}>{isZh ? "反馈题目" : "Feedback"}</span>
     </a>
   );
 }
