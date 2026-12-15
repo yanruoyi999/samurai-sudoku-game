@@ -14,8 +14,13 @@ const KIDS_SUDOKU_PATHS = [
 ] as const;
 
 describe('sitemap', () => {
-  it('excludes practice trials in both languages until they are approved for indexing', async () => {
-    expect((await sitemap()).some(entry => /\/(star-battle-puzzle|train-tracks-puzzle|suguru-puzzle|shingoki-puzzle)\/?$/.test(entry.url))).toBe(false);
+  it('lists each bilingual logic lesson exactly once per locale', async () => {
+    const paths = (await sitemap()).map(entry => new URL(entry.url).pathname);
+    for (const slug of ['star-battle-puzzle', 'train-tracks-puzzle', 'suguru-puzzle', 'shingoki-puzzle']) {
+      for (const locale of ['en', 'zh']) {
+        expect(paths.filter(path => path === '/' + locale + '/' + slug)).toHaveLength(1);
+      }
+    }
   });
 
   it("uses each difficulty archive's newest puzzle date as lastModified", async () => {

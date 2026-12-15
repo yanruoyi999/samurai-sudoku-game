@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical, languages: buildLanguageAlternates(path) },
     openGraph: { title, description, url: canonical, type: 'website' },
-    robots: { index: false, follow: true },
+    robots: { index: true, follow: true },
   };
 }
 
