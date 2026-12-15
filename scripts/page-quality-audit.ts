@@ -192,7 +192,28 @@ function hasMasyuControls(html: string) {
   return (html.match(/<input\b(?=[^>]*type="radio")[^>]*name="reason"/g)?.length ?? 0) === 3;
 }
 
+function lessonControls(path: string, html: string): boolean | undefined {
+  const buttons = html.match(/<button\b[^>]*>/gi) ?? [];
+  const group = (name: string) => (html.match(/<input\b[^>]*>/gi) ?? [])
+    .filter(tag => tag.includes('type="radio"') && tag.includes('name="' + name + '"')).length === 3;
+  const cells = (attr: string, n: number) => Array.from({length:n}, (_,i) => i).every(i =>
+    buttons.some(tag => tag.includes(attr + '="' + i + '"') && tag.includes('aria-label=') && tag.includes('aria-pressed=')));
+  switch(path) {
+    case '/star-battle-puzzle':
+      return cells('data-cell',25) && ['singleton','edge','corners'].every(id => html.includes('<option value="' + id + '"'));
+    case '/suguru-puzzle':
+      return cells('data-suguru-cell',20) && group('suguru-reason');
+    case '/train-tracks-puzzle':
+      return group('track-edge') && group('track-reason') && html.includes('data-tracks-board');
+    case '/shingoki-puzzle':
+      return group('shingoki-reason') && new Set(buttons.filter(tag => tag.includes('aria-pressed=')).map(tag => tag.match(/aria-label="([^"]+)"/)?.[1]).filter(Boolean)).size >= 24;
+    default: return undefined;
+  }
+}
+
 function scorePlayability(category: string, html: string, path: string) {
+  const lesson = lessonControls(path, html);
+  if (lesson !== undefined) return lesson ? 15 : 7;
   if (path === '/masyu-puzzle') return hasMasyuControls(html) ? 15 : 7;
   const hasInteractiveControl = hasPattern(html, /<(button|input|select|textarea)\b/i);
 
@@ -266,6 +287,7 @@ export function scoreHtmlPage(url: URL, html: string): PageQualityResult {
   if (path === '/16x16-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_HEXADOKU);
   if (path === '/killer-sudoku' && breakdown.playability < 15) issues.push(INCOMPLETE_KILLER);
   if (path === '/sudoku-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_SOLVER);
+  if (lessonControls(path, html) === false) issues.push('incomplete logic lesson controls');
   if (path === '/masyu-puzzle' && breakdown.playability < 15) issues.push(INCOMPLETE_MASYU);
   if (path === '/nonogram-solver' && breakdown.playability < 15) issues.push(INCOMPLETE_NONOGRAM);
 
