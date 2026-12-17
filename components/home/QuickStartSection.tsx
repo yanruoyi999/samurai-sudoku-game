@@ -15,7 +15,7 @@ export function QuickStartSection({ links, locale }: QuickStartSectionProps) {
       </h2>
       <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {links.map((link) => (
-          <Link
+          <Link prefetch={false}
             key={link.href}
             href={link.href}
             className="rounded-xl border bg-background/90 p-5 shadow-sm transition hover:border-primary hover:bg-primary/5"

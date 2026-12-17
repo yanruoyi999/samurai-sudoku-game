@@ -30,7 +30,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
       </TrackedLink>
 
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:px-4">
-        <Link
+        <Link prefetch={false}
           href={navigation.homeHref}
           aria-label={navigation.homeLabel}
           className="shrink-0 font-display text-base font-semibold leading-none text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-lg"

@@ -59,7 +59,7 @@ export function TrackedLink({
   }
 
   return (
-    <Link {...anchorProps} href={href} onClick={handleClick}>
+    <Link prefetch={false} {...anchorProps} href={href} onClick={handleClick}>
       {children}
     </Link>
   );
