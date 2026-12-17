@@ -141,7 +141,7 @@ export default function SamuraiGameClient({ initialPuzzle }: SamuraiGameClientPr
 
       <header className="border-b px-4 py-3 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <Link
+          <Link prefetch={false}
             href={`/${locale}`}
             className="inline-flex items-center gap-2 text-xs md:text-sm text-muted-foreground hover:text-foreground border px-3 py-1 rounded-md transition-colors"
           >

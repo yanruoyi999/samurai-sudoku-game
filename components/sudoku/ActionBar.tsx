@@ -350,7 +350,7 @@ export function ActionBar() {
             {isGenerating ? '…' : '✨'} {newGameLabel}
           </button>
 
-          <Link
+          <Link prefetch={false}
             href={`/${locale}/games/samurai/archive`}
             onClick={() => trackInteraction('archive_cta_click', {
               difficulty: difficulty ?? '',
@@ -363,7 +363,7 @@ export function ActionBar() {
             {archiveCtaLabel}
           </Link>
 
-          <Link
+          <Link prefetch={false}
             href={`/${locale}`}
             className="block w-full px-4 py-2 text-sm font-medium rounded-md border border-primary text-primary hover:bg-primary/10 transition-colors text-center"
           >
@@ -462,7 +462,7 @@ export function ActionBar() {
         <div className="space-y-2 pt-4 border-t">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">{t('gameHistory')}</h3>
-            <Link
+            <Link prefetch={false}
               href={`/${locale}/games/samurai/archive`}
               className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
             >
@@ -647,7 +647,7 @@ export function ActionBar() {
             >
               {isGenerating ? '…' : '✨'} {newGameLabel}
             </button>
-            <Link
+            <Link prefetch={false}
               href={`/${locale}/games/samurai/archive`}
               onClick={() => trackInteraction('archive_cta_click', {
                 difficulty: difficulty ?? '',
@@ -659,7 +659,7 @@ export function ActionBar() {
             >
               {archiveCtaLabel}
             </Link>
-            <Link
+            <Link prefetch={false}
               href={`/${locale}`}
               className="px-3 py-2 text-xs font-medium rounded-md border border-primary text-primary hover:bg-primary/10 transition-colors whitespace-nowrap"
             >
