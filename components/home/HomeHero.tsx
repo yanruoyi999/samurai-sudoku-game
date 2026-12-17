@@ -21,7 +21,7 @@ export function HomeHero({
 
   return (
     <>
-      <Link
+      <Link prefetch={false}
         href={`/${locale}/games/samurai`}
         className="group inline-block rounded-2xl px-3 py-2 transition hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40"
         aria-label={isZh ? '打开今日武士数独谜题' : "Open today's Samurai Sudoku puzzle"}
@@ -41,13 +41,13 @@ export function HomeHero({
       </Link>
 
       <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-        <Link
+        <Link prefetch={false}
           href={`/${locale}/games/samurai`}
           className="px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold text-lg hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl"
         >
           {playNowLabel}
         </Link>
-        <Link
+        <Link prefetch={false}
           href={`/${locale}/games/samurai/archive`}
           className="px-8 py-4 border-2 border-primary text-primary rounded-lg font-semibold text-lg hover:bg-primary/10 transition-colors"
         >

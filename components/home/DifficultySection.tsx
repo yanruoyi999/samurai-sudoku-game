@@ -26,7 +26,7 @@ export function DifficultySection({ locale }: DifficultySectionProps) {
       </h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {difficulties.map(([difficulty, label, subtitle]) => (
-          <Link
+          <Link prefetch={false}
             key={difficulty}
             href={`/${locale}/games/samurai/difficulty/${difficulty}`}
             className="rounded-lg border bg-secondary/40 p-5 text-left hover:border-primary hover:bg-primary/5 transition-colors"
@@ -38,7 +38,7 @@ export function DifficultySection({ locale }: DifficultySectionProps) {
       </div>
       <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-center">
         {[definitionGuide, difficultyGuide, rulesGuide].map((guide) => (
-          <Link
+          <Link prefetch={false}
             key={guide.key}
             href={guide.href}
             className="inline-flex items-center gap-2 text-primary font-medium hover:underline"

@@ -223,7 +223,7 @@ export default async function HomePage() {
                 ))}
               </div>
               <div className="flex justify-center pt-2">
-                <Link
+                <Link prefetch={false}
                   href={`/${locale}/games/samurai/archive`}
                   className="inline-flex items-center gap-2 px-6 py-3 border border-primary text-primary rounded-lg font-medium hover:bg-primary/10 transition-colors"
                 >
@@ -245,10 +245,10 @@ export default async function HomePage() {
                   : "Start with Easy the first time. If you already know the rules, jump into today's puzzle."}
               </p>
               <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href={`/${locale}/games/samurai/difficulty/easy`} className="rounded-lg border border-primary px-6 py-3 font-semibold text-primary hover:bg-primary/10">
+                <Link prefetch={false} href={`/${locale}/games/samurai/difficulty/easy`} className="rounded-lg border border-primary px-6 py-3 font-semibold text-primary hover:bg-primary/10">
                   {isZh ? '先做简单题' : 'Start with Easy'}
                 </Link>
-                <Link href={`/${locale}/games/samurai`} className="rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary/90">
+                <Link prefetch={false} href={`/${locale}/games/samurai`} className="rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary/90">
                   {isZh ? '开始今日谜题' : "Play today's puzzle"}
                 </Link>
               </div>
