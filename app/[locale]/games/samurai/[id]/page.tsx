@@ -395,17 +395,17 @@ export default async function PuzzlePage({ params }: PuzzlePageProps) {
               </div>
             </section>
             <div className="flex flex-wrap gap-2 text-sm">
-              <Link href={`/${resolvedParams.locale}/games/samurai/how-to-play`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
+              <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/how-to-play`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
                 {isZh ? '规则说明' : 'How to play'}
               </Link>
-              <Link href={`/${resolvedParams.locale}/games/samurai/strategy-guide`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
+              <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/strategy-guide`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
                 {isZh ? '解题策略' : 'Strategy guide'}
               </Link>
-              <Link href={`/${resolvedParams.locale}/games/samurai/archive`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
+              <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/archive`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
                 {isZh ? '全部题库' : 'Full archive'}
               </Link>
               {practicePath.links.map((link) => (
-                <Link
+                <Link prefetch={false}
                   key={link.href}
                   href={`/${resolvedParams.locale}${link.href}`}
                   className="rounded-md border px-3 py-2 text-primary hover:bg-primary/10 transition-colors"
@@ -423,15 +423,15 @@ export default async function PuzzlePage({ params }: PuzzlePageProps) {
         <div className="container mx-auto px-4 py-8 space-y-6 text-sm">
           <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={isZh ? '相邻题目' : 'Adjacent puzzles'}>
             {older ? (
-              <Link href={`/${resolvedParams.locale}/games/samurai/${older.id}`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
+              <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/${older.id}`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
                 ← {older.id}
               </Link>
             ) : <span />}
-            <Link href={`/${resolvedParams.locale}/games/samurai/difficulty/${difficulty}`} className="font-medium text-primary hover:underline">
+            <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/difficulty/${difficulty}`} className="font-medium text-primary hover:underline">
               {isZh ? `更多${diffLabel}武士数独` : `More ${diffLabel.toLowerCase()} Samurai Sudoku`}
             </Link>
             {newer ? (
-              <Link href={`/${resolvedParams.locale}/games/samurai/${newer.id}`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
+              <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/${newer.id}`} className="rounded-md border px-3 py-2 hover:bg-accent transition-colors">
                 {newer.id} →
               </Link>
             ) : <span />}
@@ -445,7 +445,7 @@ export default async function PuzzlePage({ params }: PuzzlePageProps) {
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {related.map((p) => (
                   <li key={p.id}>
-                    <Link
+                    <Link prefetch={false}
                       href={`/${resolvedParams.locale}/games/samurai/${p.id}`}
                       className="flex items-center justify-between rounded-lg border px-4 py-3 hover:border-primary hover:bg-primary/5 transition-colors"
                     >
@@ -461,7 +461,7 @@ export default async function PuzzlePage({ params }: PuzzlePageProps) {
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
             <span className="text-muted-foreground">{isZh ? '按难度浏览：' : 'Browse by difficulty:'}</span>
             {ALL_DIFFICULTIES.map((d) => (
-              <Link
+              <Link prefetch={false}
                 key={d}
                 href={`/${resolvedParams.locale}/games/samurai/difficulty/${d}`}
                 className="rounded-md border px-3 py-1 hover:bg-accent transition-colors"
@@ -469,10 +469,10 @@ export default async function PuzzlePage({ params }: PuzzlePageProps) {
                 {isZh ? DIFFICULTY_LABELS[d].zh : DIFFICULTY_LABELS[d].en}
               </Link>
             ))}
-            <Link href={`/${resolvedParams.locale}/games/samurai/archive`} className="rounded-md border px-3 py-1 hover:bg-accent transition-colors">
+            <Link prefetch={false} href={`/${resolvedParams.locale}/games/samurai/archive`} className="rounded-md border px-3 py-1 hover:bg-accent transition-colors">
               {isZh ? '全部题库' : 'Full archive'}
             </Link>
-            <Link href={`/${resolvedParams.locale}/printable-samurai-sudoku#free-3-puzzle-pack`} className="rounded-md border px-3 py-1 hover:bg-accent transition-colors">
+            <Link prefetch={false} href={`/${resolvedParams.locale}/printable-samurai-sudoku#free-3-puzzle-pack`} className="rounded-md border px-3 py-1 hover:bg-accent transition-colors">
               {isZh ? '免费 3 题打印体验包' : 'Free 3-puzzle print sampler'}
             </Link>
           </div>
