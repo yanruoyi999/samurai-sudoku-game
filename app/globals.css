@@ -132,3 +132,17 @@
     display: none !important;
   }
 }
+
+/* Keep game controls close on small screens. The free PDF stays in the nav. */
+@media screen and (max-width: 639px) {
+  body:has(.sudoku-cell) [data-site-header] {
+    height: 3.5rem;
+  }
+  body:has(.sudoku-cell) [data-site-header] > a:first-child {
+    display: none;
+  }
+  .sudoku-cell[aria-pressed="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}

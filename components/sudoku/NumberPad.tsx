@@ -176,6 +176,13 @@ export function NumberPad({ onNumberSelect, showCandidates = false }: NumberPadP
   return (
     <div className="w-full bg-background border-t p-4">
       <div className="max-w-md mx-auto">
+        <p aria-live="polite" className="mb-2 min-h-5 text-center text-sm font-semibold text-primary">
+          {!selectedCell || isPaused
+            ? t("selectCellPrompt")
+            : locale === "zh"
+              ? `第 ${selectedCell.row + 1} 行 · 第 ${selectedCell.col + 1} 列`
+              : `Row ${selectedCell.row + 1} · Column ${selectedCell.col + 1}`}
+        </p>
         {/* Number Grid */}
         <div className="grid grid-cols-5 gap-2 mb-3">
           {NUMBER_PAD_VALUES.map((num) => {
@@ -229,13 +236,6 @@ export function NumberPad({ onNumberSelect, showCandidates = false }: NumberPadP
             ⌫
           </button>
         </div>
-
-        {/* Hint */}
-        {!selectedCell && (
-          <p className="text-xs text-center text-muted-foreground">
-            {t("selectCellPrompt")}
-          </p>
-        )}
 
         {selectedCellIsInitial && (
           <p className="text-xs text-center text-muted-foreground" role="status">
