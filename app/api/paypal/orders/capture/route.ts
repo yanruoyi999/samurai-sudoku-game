@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 import { createDownloadToken, isStrongDownloadTokenSecret } from "@/lib/download-token";
 import { isTrustedSameOriginRequest } from "@/lib/request-origin";
@@ -31,6 +30,10 @@ export async function POST(request: Request) {
     return noStoreJson({ error: "Invalid JSON request." }, 400);
   }
 
+  if (!body || typeof body !== "object" ||
+    (body.recoverOnly !== undefined && typeof body.recoverOnly !== "boolean")) {
+    return noStoreJson({ error: "Invalid recovery request." }, 400);
+  }
   const orderID = typeof body.orderID === "string" ? body.orderID : "";
   const recoveryKey = typeof body.recoveryKey === "string" ? body.recoveryKey : "";
   if (!isValidPayPalOrderId(orderID) || !isValidRecoveryKey(recoveryKey)) {
@@ -74,7 +77,7 @@ export async function POST(request: Request) {
 }
 
 function noStoreJson(body: unknown, status: number) {
-  return NextResponse.json(body, {
+  return Response.json(body, {
     status,
     headers: { "Cache-Control": "private, no-store, max-age=0" },
   });
