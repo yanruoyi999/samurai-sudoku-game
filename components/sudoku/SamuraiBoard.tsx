@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useCallback, useMemo, useRef } from "react";
+import { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSudokuStore } from "@/stores/sudoku-store";
-import { GlobalPosition, globalToLocal, getAffectedCells, positionsEqual } from "@/lib/sudoku/coordinates";
+import { GlobalPosition, globalToLocal, getAffectedCells, getGridCells, positionsEqual } from "@/lib/sudoku/coordinates";
 import { trackInteraction } from "@/lib/analytics/events";
 import { trackInteractionOncePerPuzzle } from "@/lib/analytics/once";
+import { includesCell, viewForSelection, type GridView } from "@/lib/sudoku/board-view";
 import { Cell } from "./Cell";
 
 const BOARD_SIZE = 21;
@@ -52,7 +53,22 @@ const BOARD_CELLS: Array<{
   };
 });
 
-export function SamuraiBoard() {
+const GRID_VIEWS = [null, 0, 1, 2, 3, 4] as const;
+const SINGLE_GRID_CELLS = [0, 1, 2, 3, 4].map(index =>
+  getGridCells(index).map(pos => BOARD_CELLS[pos.row * BOARD_SIZE + pos.col])
+);
+const GRID_NAMES = {
+  en: ["Full", "Top left", "Top right", "Center", "Bottom left", "Bottom right"],
+  zh: ["全盘", "左上", "右上", "中盘", "左下", "右下"],
+};
+
+export function SamuraiBoard({ mobile = false }: { mobile?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const viewControls = useRef<HTMLDivElement>(null);
+  const [grid, setGrid] = useState<GridView>(null);
+  const size = grid === null ? BOARD_SIZE : 9;
+  const cells = grid === null ? BOARD_CELLS : SINGLE_GRID_CELLS[grid];
+  const frames = grid === null ? SUBGRIDS : SUBGRIDS.slice(0, 1);
   const t = useTranslations("game");
   const locale = useLocale();
   const puzzleId = useSudokuStore((state) => state.puzzleId);
@@ -71,6 +87,28 @@ export function SamuraiBoard() {
   const redo = useSudokuStore((state) => state.redo);
   const difficulty = useSudokuStore((state) => state.difficulty);
   const trackedFirstSelectionPuzzleId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!mobile) return;
+    return useSudokuStore.subscribe((state, previous) => {
+      if (state.selectedCell !== previous.selectedCell) {
+        setGrid(current => viewForSelection(current, state.selectedCell));
+      }
+    });
+  }, [mobile]);
+
+  const changeView = (next: GridView) => {
+    if (next === grid) return;
+    if (selectedCell && !includesCell(next, selectedCell)) selectCell(null);
+    setGrid(next);
+    viewControls.current?.scrollIntoView({ block: "start" });
+    trackInteraction("samurai_board_view", {
+      locale,
+      puzzle_id: puzzleId,
+      view: next === null ? "full" : "grid",
+      grid_index: next ?? "all",
+    });
+  };
 
   const highlightedCellKeys = useMemo(() => {
     if (!selectedCell) return new Set<string>();
@@ -171,6 +209,9 @@ export function SamuraiBoard() {
   // Handle keyboard input
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      // The responsive layouts mount three boards with one shared store.
+      // Only the visible board may act on a keystroke.
+      if (!root.current?.getClientRects().length) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -298,15 +339,52 @@ export function SamuraiBoard() {
   }, [handleKeyDown]);
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="w-full max-w-3xl mx-auto" ref={root}>
+      {mobile && (
+        <div ref={viewControls} role="group" aria-label={locale === "zh" ? "选择要放大的棋盘" : "Choose a grid to enlarge"} className="mb-2 scroll-mt-24">
+          <p className="mb-2 flex items-center justify-between text-sm">
+            <strong aria-live="polite">
+              {grid === null
+                ? (locale === "zh" ? "全盘 · 21 × 21" : "Full board · 21 × 21")
+                : GRID_NAMES[locale === "zh" ? "zh" : "en"][grid + 1] + " · 9 × 9"}
+            </strong>
+            <span className="text-xs text-muted-foreground">
+              {grid === null ? (locale === "zh" ? "点小图放大单盘" : "Tap a grid to enlarge")
+                : (locale === "zh" ? "重叠格同步" : "Shared cells stay in sync")}
+            </span>
+          </p>
+          <div className="grid grid-cols-6 gap-1">
+            {GRID_VIEWS.map((view, index) => {
+              const label = GRID_NAMES[locale === "zh" ? "zh" : "en"][index];
+              return (
+                <button key={index} type="button" aria-pressed={grid === view} aria-label={label}
+                  onClick={() => changeView(view)}
+                  className="flex min-h-11 items-center justify-center rounded-lg border bg-background text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                  {view === null ? label : (
+                    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+                      {[[1, 1], [17, 1], [9, 9], [1, 17], [17, 17]].map(([x, y], id) => (
+                        <rect key={id} x={x} y={y} width="10" height="10" rx="1.5" stroke="currentColor"
+                          strokeWidth={id === view ? 2 : 1} opacity={id === view ? 1 : 0.45}
+                          fill={id === view ? "currentColor" : "none"} />
+                      ))}
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="relative w-full aspect-square">
       <div
-        className="grid grid-cols-21 gap-0 w-full aspect-square"
+        className="grid gap-0 w-full aspect-square"
+        data-board-size={size}
         style={{
-          gridTemplateColumns: 'repeat(21, minmax(0, 1fr))'
+          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`
         }}
       >
-        {BOARD_CELLS.map(({ coordinateKey, isValid, key, position }) => {
+        {cells.map(({ coordinateKey, isValid, key, position }) => {
           const { row, col } = position;
 
           // Skip cells that don't belong to any grid
@@ -346,11 +424,11 @@ export function SamuraiBoard() {
       {/* Box & sub-grid separators drawn on top so the samurai cross reads clearly */}
       <svg
         className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 21 21"
+        viewBox={`0 0 ${size} ${size}`}
         preserveAspectRatio="none"
         aria-hidden
       >
-        {SUBGRIDS.map(([br, bc], i) => (
+        {frames.map(([br, bc], i) => (
           <g key={i} stroke="hsl(var(--cell-box-line))" fill="none" strokeLinecap="square">
             {/* internal 3x3 lines */}
             {[3, 6].map((k) => (
