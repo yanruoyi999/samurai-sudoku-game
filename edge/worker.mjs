@@ -46,10 +46,14 @@ const worker = {
       url.hash='free-3-puzzle-pack';
       return Response.redirect(url,308);
     }
-    // The existing proxied origin validates payment, recovery and signed PDF tokens.
+    // Keep all checkout and signed download requests on the private service.
     if (['/api/paypal/orders','/api/paypal/orders/capture','/api/download/pdf-pack','/samuraisudoku.zip'].includes(p)) {
       if(!live)return new Response(null,{status:403,headers:{'Cache-Control':'no-store'}});
-      return fetch(req);
+      try {
+        return await env.PAYMENTS.fetch(req);
+      } catch {
+        return Response.json({error:'Checkout temporarily unavailable.'},{status:503,headers:{'Cache-Control':'private, no-store'}});
+      }
     }
     if (!['GET','HEAD'].includes(req.method)) return new Response(null,{status:405});
     if (p.startsWith('/__pages/') || p.startsWith('/.')) return new Response(null,{status:404});

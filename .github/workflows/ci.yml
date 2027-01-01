@@ -105,6 +105,8 @@ jobs:
           node-version: 22.23.1
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check payment Worker with simulated PayPal and isolated signing keys
+        run: node edge/verify-delivery.mjs
       - name: Build and validate Workers assets against the sitemap
         env:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}

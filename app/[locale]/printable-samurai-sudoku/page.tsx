@@ -130,7 +130,7 @@ export default async function PrintableSamuraiSudokuResourcePage({ params }: Pag
   const paidPackDailyPrice = (Number(paidPackPriceAmount) / 30).toFixed(2);
   const paidPackProductName = getPdfPackProductName();
   const autoDeliveryEnabled = isPayPalOrdersConfigured() ||
-    (process.env.CF_PAYMENT_ORIGIN === "vercel" && getPayPalEnvironment() === "live" && !!getPayPalClientId());
+    (process.env.CF_PAYMENT_ORIGIN === "worker" && getPayPalEnvironment() === "live" && !!getPayPalClientId());
   const payPalClientId = getPayPalClientId();
   const paymentEnvironment = getPayPalEnvironment();
   const supportHref = `/${locale}/contact`;

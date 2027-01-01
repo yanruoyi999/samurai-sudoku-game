@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 import { isTrustedSameOriginRequest } from "@/lib/request-origin";
 import {
@@ -33,7 +32,7 @@ function payPalErrorResponse(error: unknown) {
 }
 
 function noStoreJson(body: unknown, status: number) {
-  return NextResponse.json(body, {
+  return Response.json(body, {
     status,
     headers: { "Cache-Control": "private, no-store, max-age=0" },
   });
